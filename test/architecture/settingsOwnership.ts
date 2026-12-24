@@ -29,6 +29,7 @@ export const CALENDAR_SETTINGS_OWNERS = {
   listViewStates: 'view',
   projects: 'partitioned',
   sectionCollapse: 'view',
+  hiddenRailModes: 'static',
   taskStatuses: 'static',
   taskLifecycle: 'static',
   recurrence: 'static',

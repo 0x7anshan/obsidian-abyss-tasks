@@ -52,7 +52,6 @@
     "lint:css:artifact": "node tooling/check-css.mjs --artifact dist/styles.css",
     "codegraph:setup": "node .ai/setup-codegraph.mjs",
     "command:eval": "node tooling/command-eval.mjs",
-    "mcp:eval": "node tooling/mcp-eval.mjs",
     "rules:eval": "node tooling/command-eval.mjs --rules"
   },
   "nano-staged": {
@@ -94,7 +93,6 @@
     "@ai-sdk/cerebras": "3.0.110",
     "@ai-sdk/groq": "4.0.99",
     "@ai-sdk/openai": "4.0.140",
-    "@modelcontextprotocol/server": "2.6.0",
     "@openrouter/ai-sdk-provider": "3.1.0",
     "@tanstack/charts": "1.5.1",
     "ai": "7.1.14",
@@ -112,7 +110,6 @@
     "@commitlint/types": "21.3.0",
     "@csstools/selector-specificity": "6.0.1",
     "@eslint/json": "2.1.2",
-    "@modelcontextprotocol/client": "2.6.0",
     "@projectwallace/stylelint-plugin": "1.1.1",
     "@types/jsdom": "30.0.0",
     "@types/node": "26.6.12",

@@ -24,27 +24,27 @@ function entry(
 function containsLines(destination: string | undefined, source: string): boolean {
   return destination !== undefined && `\n${destination}\n`.includes(`\n${source}\n`);
 }
+const PLANNING_SPAN_FIELDS: Partial<Record<string, keyof TaskSnapshot['planning']>> = {
+  created: 'created',
+  start: 'start',
+  scheduled: 'due',
+  due: 'due',
+  completion: 'completion',
+  cancelled: 'cancelled',
+  time: 'time',
+  duration: 'duration',
+};
 function spanRetained(
   roots: { source: TaskSnapshot; destination: TaskSnapshot },
   kind: TaskLineSourceModel['spans'][number]['kind'],
   raw: string,
 ): boolean {
   const { source, destination } = roots;
-  if (
-    [
-      'created',
-      'start',
-      'scheduled',
-      'due',
-      'completion',
-      'cancelled',
-      'time',
-      'duration',
-    ].includes(kind)
-  ) {
-    const field = kind as keyof TaskSnapshot['planning'];
+  const planningField = PLANNING_SPAN_FIELDS[kind];
+  if (planningField !== undefined) {
     return (
-      source.planning[field] !== undefined && source.planning[field] === destination.planning[field]
+      source.planning[planningField] !== undefined &&
+      source.planning[planningField] === destination.planning[planningField]
     );
   }
   if (kind === 'prefix' || kind === 'separator') return true;

@@ -50,7 +50,7 @@ export type LineEdit =
   | { readonly type: 'set-priority'; readonly priority: TaskPriority }
   | {
       readonly type: 'set-date';
-      readonly field: 'due' | 'scheduled' | 'start';
+      readonly field: 'due' | 'start';
       readonly value: string | null;
     }
   | { readonly type: 'set-time'; readonly value: string | null }
@@ -168,7 +168,6 @@ export interface ParsedTaskLine {
   readonly planning: {
     readonly due?: string;
     readonly created?: string;
-    readonly scheduled?: string;
     readonly start?: string;
     readonly completion?: string;
     readonly cancelled?: string;
@@ -195,7 +194,6 @@ const MARKER_BY_FIELD: Readonly<Record<TaskValidationField, string>> = {
   title: '',
   status: '',
   due: '📅',
-  scheduled: '⏳',
   start: '🛫',
   completion: '✅',
   cancelled: '❌',
@@ -207,7 +205,6 @@ const MARKER_BY_FIELD: Readonly<Record<TaskValidationField, string>> = {
 
 const SPAN_KIND_BY_FIELD: Readonly<Partial<Record<TaskValidationField, TaskSpanKind>>> = {
   due: 'due',
-  scheduled: 'scheduled',
   start: 'start',
   completion: 'completion',
   cancelled: 'cancelled',
@@ -547,6 +544,9 @@ function malformedFields(parsed: ParsedTaskLine): ReadonlySet<TaskValidationFiel
   >) {
     if (hasMalformedKind(parsed, kind)) malformed.add(field);
   }
+  const hasRawDue =
+    (parsed.occurrences.get('due')?.length ?? 0) > 0 || hasMalformedKind(parsed, 'due');
+  if (!hasRawDue && hasMalformedKind(parsed, 'scheduled')) malformed.add('due');
   if (hasUnparsedOccurrence(parsed, 'duration', parsed.planning.duration))
     malformed.add('duration');
   if (hasUnparsedOccurrence(parsed, 'recurrence', parsed.recurrence)) malformed.add('recurrence');
@@ -701,8 +701,7 @@ function preparePriorityEdit(
   return { type: 'prepared', content, fields: [] };
 }
 
-type ScalarMetadataField =
-  'due' | 'scheduled' | 'start' | 'time' | 'duration' | 'recurrence' | 'on-completion';
+type ScalarMetadataField = 'due' | 'start' | 'time' | 'duration' | 'recurrence' | 'on-completion';
 
 function scalarMetadataPreflight(
   parsed: ParsedTaskLine,
@@ -718,24 +717,110 @@ function scalarMetadataPreflight(
   return undefined;
 }
 
+function hasLegacyScheduled(parsed: ParsedTaskLine): boolean {
+  return (
+    (parsed.occurrences.get('scheduled')?.length ?? 0) > 0 || hasMalformedKind(parsed, 'scheduled')
+  );
+}
+
+function dueEditIssues(parsed: ParsedTaskLine): readonly TaskIssue[] {
+  const issues = [...duplicateIssue(parsed, 'due', 'due'), ...malformedTargetIssue(parsed, 'due')];
+  const hasRawDue =
+    (parsed.occurrences.get('due')?.length ?? 0) > 0 || hasMalformedKind(parsed, 'due');
+  if (!hasRawDue && (parsed.occurrences.get('scheduled')?.length ?? 0) > 1)
+    issues.push({ code: 'duplicate-field', field: 'due' });
+  return issues;
+}
+
+function dateTokenSpans(parsed: ParsedTaskLine): SourceSpan[] {
+  return parsed.spans
+    .filter(
+      (span) =>
+        span.kind === 'due' ||
+        span.kind === 'scheduled' ||
+        (span.kind === 'malformed-known' &&
+          (span.malformedKind === 'due' || span.malformedKind === 'scheduled')),
+    )
+    .sort((left, right) => right.from - left.from);
+}
+
+function removeDateTokens(parsed: ParsedTaskLine): string {
+  let content = parsed.original;
+  for (const span of dateTokenSpans(parsed)) content = removeSpan(content, span);
+  return content;
+}
+
+/**
+ * Writes the canonical due token over the raw token that supplied it, and drops every other due or
+ * legacy scheduled token. Keeping the anchor's place leaves unrelated bytes and their order
+ * untouched; a legacy-only line turns its `⏳` into `📅` where it stood.
+ */
+function replaceDateTokens(parsed: ParsedTaskLine, anchor: SourceSpan, token: string): string {
+  let content = parsed.original;
+  for (const span of dateTokenSpans(parsed)) {
+    content =
+      span.from === anchor.from && span.to === anchor.to
+        ? spliceSource(content, span.from, span.to, token)
+        : removeSpan(content, span);
+  }
+  return content;
+}
+
+function dueEditAnchor(parsed: ParsedTaskLine): SourceSpan | undefined {
+  return parsed.occurrences.get('due')?.[0] ?? parsed.occurrences.get('scheduled')?.[0];
+}
+function prepareClearedDueEdit(parsed: ParsedTaskLine): PreparedLineEdit {
+  if (parsed.planning.due === undefined && !hasLegacyScheduled(parsed))
+    return unchangedLine(parsed);
+  return { type: 'prepared', content: removeDateTokens(parsed), fields: ['due'] };
+}
+function prepareDueDateEdit(parsed: ParsedTaskLine, value: string | null): PreparedLineEdit {
+  const issues = dueEditIssues(parsed);
+  if (issues.length > 0) return invalidTaskResult(issues);
+  if (value === null) return prepareClearedDueEdit(parsed);
+  if (parsed.planning.due === value) return unchangedLine(parsed);
+  const token = `${MARKER_BY_FIELD.due} ${value}`;
+  const anchor = dueEditAnchor(parsed);
+  return {
+    type: 'prepared',
+    content:
+      anchor === undefined
+        ? replaceOrInsertToken(parsed, 'due', token)
+        : replaceDateTokens(parsed, anchor, token),
+    fields: ['due'],
+  };
+}
+
+type ScalarPlanningField = 'start' | 'time' | 'duration';
+function scalarFieldForEdit(edit: PlanningLineEdit): ScalarPlanningField {
+  // The caller handled a due-date edit before reaching here.
+  if (edit.type === 'set-date') return edit.field as ScalarPlanningField;
+  return edit.type === 'set-time' ? 'time' : 'duration';
+}
+function scalarTokenForEdit(
+  edit: PlanningLineEdit,
+  field: ScalarPlanningField,
+): { ok: true; token: string | null } | { ok: false; result: PreparedLineEdit } {
+  if (edit.value === null) return { ok: true, token: null };
+  try {
+    const value =
+      edit.type === 'set-duration'
+        ? formatDurationMinutes(validatedDurationMinutes(edit.value))
+        : edit.value;
+    return { ok: true, token: `${MARKER_BY_FIELD[field]} ${value}` };
+  } catch {
+    return { ok: false, result: invalid('invalid-duration', 'duration') };
+  }
+}
 function preparePlanningLineEdit(parsed: ParsedTaskLine, edit: PlanningLineEdit): PreparedLineEdit {
-  let field: ScalarMetadataField = edit.type === 'set-time' ? 'time' : 'duration';
-  if (edit.type === 'set-date') field = edit.field;
+  if (edit.type === 'set-date' && edit.field === 'due')
+    return prepareDueDateEdit(parsed, edit.value);
+  const field = scalarFieldForEdit(edit);
   const preflight = scalarMetadataPreflight(parsed, field, parsed.planning[field], edit.value);
   if (preflight !== undefined) return preflight;
-  let token: string | null = null;
-  if (edit.value !== null) {
-    try {
-      const value =
-        edit.type === 'set-duration'
-          ? formatDurationMinutes(validatedDurationMinutes(edit.value))
-          : edit.value;
-      token = `${MARKER_BY_FIELD[field]} ${value}`;
-    } catch {
-      return invalid('invalid-duration', 'duration');
-    }
-  }
-  return preparedToken(parsed, field, token, [field]);
+  const token = scalarTokenForEdit(edit, field);
+  if (!token.ok) return token.result;
+  return preparedToken(parsed, field, token.token, [field]);
 }
 
 function unchangedLine(parsed: ParsedTaskLine): Extract<PreparedLineEdit, { type: 'unchanged' }> {
@@ -1191,7 +1276,6 @@ export class TaskMarkdownCodec {
       validationState(this.statusCatalog, parsed),
       new Set<TaskValidationField>([
         'due',
-        'scheduled',
         'start',
         'completion',
         'cancelled',

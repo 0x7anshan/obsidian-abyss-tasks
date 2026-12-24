@@ -129,7 +129,7 @@ function queryApiForSnapshots(
       .filter((item) => query?.statuses === undefined || query.statuses.includes(item.status))
       .filter((item) => {
         if (query?.dateRange === undefined) return true;
-        const dates = [item.planning.due, item.planning.scheduled, item.planning.start].filter(
+        const dates = [item.planning.due, item.planning.start].filter(
           (date): date is LocalDate => date !== undefined,
         );
         return dates.some(
@@ -145,7 +145,7 @@ function queryApiForSnapshots(
       const wanted = new Set(dates);
       const materialized = getTasks()
         .filter((item) => {
-          const exactDate = [item.planning.due, item.planning.scheduled, item.planning.start].some(
+          const exactDate = [item.planning.due, item.planning.start].some(
             (date) => date !== undefined && wanted.has(date),
           );
           if (exactDate) return true;
@@ -2207,13 +2207,13 @@ describe('CalendarCommands.rescheduleFromDrag', () => {
       expected: '- [ ] task 📅 2026-06-28',
     },
     {
-      name: 'task with scheduled (no due) → ⏳ replaced with targetDate',
+      name: 'task with a legacy scheduled date (no due) → 📅 targetDate',
       source: '- [ ] task ⏳ 2026-06-20',
       dragData: 'indexed-task',
-      expected: '- [ ] task ⏳ 2026-06-28',
+      expected: '- [ ] task 📅 2026-06-28',
     },
     {
-      name: 'task with no due/scheduled → 📅 targetDate appended',
+      name: 'task with no due/start → 📅 targetDate appended',
       source: '- [ ] plain task',
       dragData: 'indexed-task',
       expected: '- [ ] plain task 📅 2026-06-28',
@@ -7037,15 +7037,9 @@ describe('calendar child day gestures persist on the child', () => {
     },
     {
       method: 'commitSpanMove',
-      planning: '⏳ 2026-07-08 📅 2026-07-12',
-      target: { grabbedDate: '2026-07-08', targetDate: '2026-07-10', days: 2 },
-      want: ['⏳ 2026-07-10', '📅 2026-07-12'],
-    },
-    {
-      method: 'commitSpanMove',
       planning: '⏳ 2026-07-08',
       target: { grabbedDate: '2026-07-08', targetDate: '2026-07-10', days: 2 },
-      want: ['⏳ 2026-07-10'],
+      want: ['📅 2026-07-10'],
     },
     {
       method: 'commitSpanMove',
@@ -8316,11 +8310,11 @@ describe('calendar child inspector and parent navigation', () => {
       '.abyss-tg-block:not(.abyss-tg-block-continuation)',
     ],
     ['Day', '⏳ 2026-10-08', '.abyss-tg-body'],
-    ['Day', '⏳ 2026-10-07 📅 2026-10-08', '.abyss-tg-deadline-marker'],
+    ['Day', '🛫 2026-10-07 📅 2026-10-08', '.abyss-tg-body'],
     ['Week', '🛫 2026-10-08 📅 2026-10-10', '.abyss-tg-body'],
     ['Month', '⏳ 2026-10-08', '.abyss-mg-plain'],
     ['Month', '⏳ 2026-10-08 ⏰ 09:00', '.abyss-mg-block-dot'],
-    ['Month', '⏳ 2026-10-07 📅 2026-10-08', '.abyss-mg-deadline-marker'],
+    ['Month', '🛫 2026-10-07 📅 2026-10-08', '.abyss-tg-body'],
     ['Month', '🛫 2026-10-08 📅 2026-10-12', '.abyss-tg-body'],
   ] as const;
 

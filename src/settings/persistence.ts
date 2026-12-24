@@ -30,12 +30,8 @@ import {
 } from '../task-lists/taskTimelineSettings';
 import type { TaskStatusType } from '../tasks/domain/types';
 import { getListViewDefaults } from './defaults';
-import {
-  mcpPreferencesSchema,
-  type McpPreferences,
-  type McpPreferencesStore,
-} from './mcpPreferences';
 import { migrateSettings } from './migration';
+import { normalizeHiddenRailModes } from './railVisibility';
 import { normalizeTagFilters } from './tagFilters';
 import { prepareTagViewStateRename } from './tagViewState';
 import { normalizeTimeTrackingReminderInterval } from './timeTrackingReminderSettings';
@@ -557,6 +553,7 @@ function composeSettings(
     typeof staticData['parseDatesInQuickCapture'] === 'boolean'
       ? staticData['parseDatesInQuickCapture']
       : true;
+  settings.hiddenRailModes = normalizeHiddenRailModes(staticData['hiddenRailModes']);
   if (decoded.views.listViewStates === undefined) delete settings.listViewStates;
   else settings.listViewStates = decoded.views.listViewStates;
   settings.sectionCollapse = decoded.views.sectionCollapse;
@@ -855,15 +852,6 @@ function parseState(text: string, defaults: CalendarSettings): LoadedState {
   return { envelope, decoded: decodeViews(envelope.views, defaults) };
 }
 
-function desktopPreferences(mcp: unknown): McpPreferences | undefined {
-  if (mcp === undefined) return undefined;
-  if (!isRecord(mcp)) throw new Error('Invalid MCP preferences in state.json.');
-  if (!hasOwn(mcp, 'desktop')) return undefined;
-  const parsed = mcpPreferencesSchema.safeParse(mcp['desktop']);
-  if (!parsed.success) throw new Error('Invalid desktop MCP preferences in state.json.');
-  return parsed.data;
-}
-
 function staticRecord(value: unknown): Record<string, unknown> {
   if (value === null || value === undefined) return {};
   if (!isRecord(value)) throw new Error('Static plugin settings are not a JSON object.');
@@ -884,12 +872,11 @@ export function isViewStateWritesSuspended(error: unknown): error is ViewStateWr
 }
 
 /** Owns the two settings documents and serializes every durable write. */
-export class SettingsPersistenceCoordinator implements McpPreferencesStore {
+export class SettingsPersistenceCoordinator {
   private queue: Promise<void> = Promise.resolve();
   private lastStaticSerialized: string | undefined;
   private lastStateSerialized: string | undefined;
   private stateWriteUnconfirmed = false;
-  private mcpRollback: { attempted: string; previous: string } | undefined;
   private rawStateEnvelope: Record<string, unknown> | undefined;
   private stateRecovery: SavedViewStateRecovery | undefined;
   private guardedLegacyStatic: Record<string, unknown> | undefined;
@@ -953,20 +940,9 @@ export class SettingsPersistenceCoordinator implements McpPreferencesStore {
 
   private async currentState(): Promise<string | undefined> {
     const { state } = this.port;
-    if (this.lastStateSerialized === undefined && !(await state.exists(state.path))) {
-      this.mcpRollback = undefined;
+    if (this.lastStateSerialized === undefined && !(await state.exists(state.path)))
       return undefined;
-    }
     const text = await state.read(state.path);
-    // Keep an uncertain policy out of later view saves, even if the first
-    // rollback read also failed. Never restore over different bytes from sync.
-    const rollback = this.mcpRollback;
-    if (rollback?.attempted === text) {
-      await this.writeState(rollback.previous, 'restored MCP preferences in state.json');
-      this.mcpRollback = undefined;
-      return rollback.previous;
-    }
-    this.mcpRollback = undefined;
     if (text !== this.lastStateSerialized) this.stateWriteUnconfirmed = true;
     return text;
   }
@@ -975,8 +951,8 @@ export class SettingsPersistenceCoordinator implements McpPreferencesStore {
     let serialized = serialize(payload);
     if (!this.stateWriteUnconfirmed && serialized === this.lastStateSerialized) return;
     const current = await this.currentState();
-    // Sync and previous queued MCP jobs may have replaced the policy. Only the
-    // view fields belong to this save. Don't revive a removed desktop record.
+    // Sync may have changed the envelope. Only the view fields belong to this save;
+    // preserve its schema, extensions and recovery data.
     if (current !== undefined) {
       const envelope = parseEnvelope(current);
       serialized = serialize({
@@ -999,45 +975,6 @@ export class SettingsPersistenceCoordinator implements McpPreferencesStore {
       throw new Error(`Could not verify ${verify}.`);
     this.lastStateSerialized = serialized;
     this.stateWriteUnconfirmed = false;
-  }
-
-  readDesktopMcp(): McpPreferences | undefined {
-    if (this.stateWritesSuspended) throw new ViewStateWritesSuspendedError();
-    return desktopPreferences(this.rawStateEnvelope?.['mcp']);
-  }
-
-  async saveDesktopMcp(value: McpPreferences): Promise<void> {
-    this.readDesktopMcp();
-    const snapshot = mcpPreferencesSchema.parse(value);
-    await this.enqueue(async () => {
-      // A view change may be staged, failed or awaiting a schema upgrade. Patch only the
-      // last committed document, preserving its schema, extensions and recovery data.
-      const previous =
-        (await this.currentState()) ??
-        serialize({ schemaVersion: SAVED_VIEW_STATE_SCHEMA_VERSION, views: {} });
-      const envelope = parseEnvelope(previous);
-      if (
-        JSON.stringify(desktopPreferences(envelope['mcp'])) !==
-        JSON.stringify(this.readDesktopMcp())
-      )
-        throw new Error(
-          'MCP settings changed on another device. Reload the plugin before editing them.',
-        );
-      const mcp = isRecord(envelope['mcp']) ? envelope['mcp'] : {};
-      const desktop = isRecord(mcp['desktop']) ? mcp['desktop'] : {};
-      mcp['desktop'] = { ...desktop, ...snapshot };
-      envelope['mcp'] = mcp;
-      const attempted = serialize(envelope);
-      try {
-        await this.writeState(attempted, 'desktop MCP preferences in state.json');
-      } catch (cause) {
-        this.mcpRollback = { attempted, previous };
-        await this.currentState();
-        throw cause;
-      }
-      this.rawStateEnvelope ??= envelope;
-      this.rawStateEnvelope['mcp'] = mcp;
-    });
   }
 
   rebaseNotePath(settings: CalendarSettings, change: NotePathChange): boolean {

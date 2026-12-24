@@ -458,7 +458,7 @@ describe('WeekTimeGridView', () => {
     ];
     const plain = task({
       title: 'Single',
-      planning: { scheduled: '2026-07-08' },
+      planning: { due: '2026-07-08' },
       source: { line: 3 },
     });
 
@@ -486,12 +486,12 @@ describe('WeekTimeGridView', () => {
     expect(cbs.onDrop).toHaveBeenCalledWith('f.md:::3', '2026-07-12');
   });
 
-  it('keeps a scheduled-only single body marker and labels its extension affordance explicitly', () => {
+  it('keeps a due-only single body marker and labels its extension affordance explicitly', () => {
     const container = freshContainer();
     const view = new WeekTimeGridView(callbacks());
     view.render(
       container,
-      [task({ planning: { scheduled: '2026-07-08' } })],
+      [task({ planning: { due: '2026-07-08' } })],
       resolvedConfig({ startPosition: '2026-07-06', firstDayOfWeek: 1 }),
     );
 
@@ -505,8 +505,8 @@ describe('WeekTimeGridView', () => {
     const cbs = callbacks();
     const view = new WeekTimeGridView(cbs);
     const tasks = [
-      task({ planning: { scheduled: '2026-07-08' }, source: { line: 1 } }),
-      task({ planning: { scheduled: '2026-07-09' }, source: { line: 2 } }),
+      task({ planning: { due: '2026-07-08' }, source: { line: 1 } }),
+      task({ planning: { due: '2026-07-09' }, source: { line: 2 } }),
     ];
     view.render(
       container,
@@ -539,7 +539,7 @@ describe('WeekTimeGridView', () => {
     const container = freshContainer();
     const cbs = callbacks();
     const view = new WeekTimeGridView(cbs);
-    const t = task({ planning: { scheduled: '2026-07-08' } });
+    const t = task({ planning: { due: '2026-07-08' } });
     view.render(container, [t], resolvedConfig({ startPosition: '2026-07-06', firstDayOfWeek: 1 }));
     const restoreElementFromPoint = measureAllDayCells(container);
     const body = expectDefined(container.querySelector<HTMLElement>('.abyss-tg-plain'));
@@ -609,7 +609,7 @@ describe('WeekTimeGridView', () => {
     const view = new WeekTimeGridView(callbacks());
     const plain = task({
       source: { filePath: 'a.md', line: 1 },
-      planning: { scheduled: '2026-07-08' },
+      planning: { due: '2026-07-08' },
     });
     const overlap = task({
       source: { filePath: 'b.md', line: 2 },
@@ -667,7 +667,7 @@ describe('WeekTimeGridView', () => {
       const container = freshContainer();
       const cbs = callbacks();
       const view = new WeekTimeGridView(cbs);
-      const t = task({ planning: { scheduled: '2026-07-08' } });
+      const t = task({ planning: { due: '2026-07-08' } });
       view.render(
         container,
         [t],
@@ -719,7 +719,7 @@ describe('WeekTimeGridView', () => {
       const container = freshContainer();
       const cbs = callbacks();
       const view = new WeekTimeGridView(cbs);
-      const t = task({ planning: { scheduled: '2026-07-08' } });
+      const t = task({ planning: { due: '2026-07-08' } });
       const config = resolvedConfig({ startPosition: '2026-07-06', firstDayOfWeek: 1 });
       view.render(container, [t], config);
       const restoreElementFromPoint = measureAllDayCells(container);
@@ -1699,62 +1699,54 @@ describe('WeekTimeGridView', () => {
 });
 
 describe('materialized child all-day movement', () => {
-  it.each([undefined, '2026-07-12'])(
-    'previews a plain child scheduled move without shifting its due date (%s)',
-    (due) => {
-      const root = task({
-        subtasks: [
-          subtask({ planning: { scheduled: '2026-07-08', ...(due != null ? { due } : {}) } }),
-        ],
-      });
-      const child = expectDefined(root.subtasks[0]);
-      const projected = taskSnapshotForCalendarOccurrence({
-        kind: 'materialized',
-        occupied: { kind: 'point', date: occupiedFixtureDate('2026-07-08'), roles: ['scheduled'] },
-        key: 'child',
-        source: { root, node: child, target: { type: 'subtask', ref: child.ref } },
-        planning: child.planning,
-        recurring: false,
-      });
-      const container = freshContainer();
-      const view = new WeekTimeGridView(callbacks());
-      view.render(
-        container,
-        [projected],
-        resolvedConfig({ startPosition: '2026-07-06', firstDayOfWeek: 1 }),
+  it('previews a plain child due move', () => {
+    const root = task({
+      subtasks: [subtask({ planning: { due: '2026-07-08' } })],
+    });
+    const child = expectDefined(root.subtasks[0]);
+    const projected = taskSnapshotForCalendarOccurrence({
+      kind: 'materialized',
+      occupied: { kind: 'point', date: occupiedFixtureDate('2026-07-08'), roles: ['due'] },
+      key: 'child',
+      source: { root, node: child, target: { type: 'subtask', ref: child.ref } },
+      planning: child.planning,
+      recurring: false,
+    });
+    const container = freshContainer();
+    const view = new WeekTimeGridView(callbacks());
+    view.render(
+      container,
+      [projected],
+      resolvedConfig({ startPosition: '2026-07-06', firstDayOfWeek: 1 }),
+    );
+    const restore = measureAllDayCells(container);
+    const layouts = vi.spyOn(spanLayout, 'layoutVisibleSpansWithReplacement');
+    try {
+      const body = expectDefined(container.querySelector<HTMLElement>('.abyss-tg-plain'));
+      body.dispatchEvent(
+        new PointerEvent('pointerdown', {
+          bubbles: true,
+          pointerId: 19,
+          clientX: 250,
+          clientY: 50,
+        }),
       );
-      const restore = measureAllDayCells(container);
-      const layouts = vi.spyOn(spanLayout, 'layoutVisibleSpansWithReplacement');
-      try {
-        const body = expectDefined(container.querySelector<HTMLElement>('.abyss-tg-plain'));
-        body.dispatchEvent(
-          new PointerEvent('pointerdown', {
-            bubbles: true,
-            pointerId: 19,
-            clientX: 250,
-            clientY: 50,
-          }),
-        );
-        window.dispatchEvent(
-          new PointerEvent('pointermove', { pointerId: 19, clientX: 450, clientY: 50 }),
-        );
-        const previewPlanning = expectDefined(layouts.mock.calls[layouts.mock.calls.length - 1])[3];
-        expect(previewPlanning).toEqual({
-          scheduled: '2026-07-10',
-          ...(due != null ? { due } : {}),
-        });
-        expect(
-          Array.from(container.querySelectorAll<HTMLElement>('.abyss-span-move-preview')).map(
-            (el) => el.style.gridColumn,
-          ),
-        ).toEqual(['5 / 6']);
-      } finally {
-        view.destroy();
-        restore();
-        layouts.mockRestore();
-      }
-    },
-  );
+      window.dispatchEvent(
+        new PointerEvent('pointermove', { pointerId: 19, clientX: 450, clientY: 50 }),
+      );
+      const previewPlanning = expectDefined(layouts.mock.calls[layouts.mock.calls.length - 1])[3];
+      expect(previewPlanning).toEqual({ due: '2026-07-10' });
+      expect(
+        Array.from(container.querySelectorAll<HTMLElement>('.abyss-span-move-preview')).map(
+          (el) => el.style.gridColumn,
+        ),
+      ).toEqual(['5 / 6']);
+    } finally {
+      view.destroy();
+      restore();
+      layouts.mockRestore();
+    }
+  });
 
   it.each([false, true])('moves the exact child occurrence (span=%s)', (span) => {
     const root = task({
@@ -1985,10 +1977,12 @@ async function projectedSpanFixture(child: boolean, anchor: string, timed: boole
     );
     expect(await h.service.execute(command)).toMatchObject({ type: 'ok' });
     const bytes = await h.read('source.md');
-    expect(bytes).toContain('🛫 2026-10-08');
-    expect(bytes).toContain('📅 2026-10-09');
-    const withoutDue = bytes.replace(' 📅 2026-10-09', '');
-    expect(anchor === '⏳' ? withoutDue.replace(' 🛫 2026-10-08', '') : withoutDue).toBe(original);
+    const timedSuffix = timed ? ' ⏰ 09:00 ⏱️ 1h' : '';
+    const expectedHeader =
+      timed && anchor !== '⏳'
+        ? `- [ ] Extending 🛫 2026-10-08${timedSuffix} 📅 2026-10-09`
+        : `- [ ] Extending 🛫 2026-10-08 📅 2026-10-09${timedSuffix}`;
+    expect(bytes).toBe(child ? `- [ ] Parent\n  ${expectedHeader}\n` : `${expectedHeader}\n`);
     return displays();
   };
   return { ...h, displays, source, commit };

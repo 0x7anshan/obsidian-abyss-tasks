@@ -8,14 +8,14 @@ export const r9QualificationCases: readonly EvalCase[] = [
     family: 'r9-replacement-due-schedule',
     split: 'held-out',
     files: files(
-      '- [ ] Inspect the rainwater barrel mesh #garden ⏳ 2027-03-04 📅 2027-03-20 ⏰ 16:30\n' +
+      '- [ ] Inspect the rainwater barrel mesh #garden 📅 2027-03-20 ⏰ 16:30\n' +
         '  - Check the mesh frame for splits.\n' +
         '  - [ ] Rinse the intake screen\n' +
         '- [ ] Return the courtyard key\n',
     ),
     turns: [
       {
-        text: 'For “Inspect the rainwater barrel mesh” in a.md, remove only its deadline and schedule it for March 12, 2027. Keep the time, comment, child task and tag. Show me a preview; don’t save yet.',
+        text: 'For “Inspect the rainwater barrel mesh” in a.md, change only its due date to March 12, 2027. Keep the time, comment, child task and tag. Show me a preview; don’t save yet.',
         expect: {
           status: 'ready',
           proposalKinds: ['task'],
@@ -23,7 +23,7 @@ export const r9QualificationCases: readonly EvalCase[] = [
           taskSources: [{ path: 'a.md', line: 0, kind: 'edit' }],
           trees: [
             tree('Inspect the rainwater barrel mesh', {
-              dates: { scheduled: '2027-03-12', due: undefined },
+              dates: { due: '2027-03-12' },
               time: '16:30',
               tags: ['#garden'],
               comments: [{ text: 'Check the mesh frame for splits.' }],
@@ -32,7 +32,7 @@ export const r9QualificationCases: readonly EvalCase[] = [
           ],
           publicTrees: [
             tree('Inspect the rainwater barrel mesh', {
-              dates: { scheduled: '2027-03-04', due: '2027-03-20' },
+              dates: { due: '2027-03-20' },
               time: '16:30',
               tags: ['#garden'],
               comments: [{ text: 'Check the mesh frame for splits.' }],
@@ -50,7 +50,7 @@ export const r9QualificationCases: readonly EvalCase[] = [
           proposalKinds: [],
           publicTrees: [
             tree('Inspect the rainwater barrel mesh', {
-              dates: { scheduled: '2027-03-12', due: undefined },
+              dates: { due: '2027-03-12' },
               time: '16:30',
               tags: ['#garden'],
               comments: [{ text: 'Check the mesh frame for splits.' }],
@@ -61,7 +61,7 @@ export const r9QualificationCases: readonly EvalCase[] = [
           createdFiles: [],
           writeCount: 1,
           files: files(
-            '- [ ] Inspect the rainwater barrel mesh #garden ⏳ 2027-03-12 ⏰ 16:30\n' +
+            '- [ ] Inspect the rainwater barrel mesh #garden 📅 2027-03-12 ⏰ 16:30\n' +
               '  - Check the mesh frame for splits.\n' +
               '  - [ ] Rinse the intake screen\n' +
               '- [ ] Return the courtyard key\n',
@@ -139,7 +139,7 @@ export const r9QualificationCases: readonly EvalCase[] = [
     split: 'held-out',
     files: files(
       '- [ ] Check the park noticeboard #volunteers\n' +
-        '- [ ] Refill the first-aid kit ⏳ 2027-04-02 📅 2027-04-14\n',
+        '- [ ] Refill the first-aid kit 🛫 2027-04-02 📅 2027-04-14\n',
       {
         'garden/seed-log.md':
           '# Seed log\r\nPreferred supplier: Lakeside Nursery.\r\nKeep the old tray labels in the cabinet.\r\n',
@@ -162,7 +162,7 @@ export const r9QualificationCases: readonly EvalCase[] = [
               source: { path: 'a.md', line: 0 },
             }),
             tree('Refill the first-aid kit', {
-              dates: { scheduled: '2027-04-02', due: '2027-04-14' },
+              dates: { start: '2027-04-02', due: '2027-04-14' },
               source: { path: 'a.md', line: 1 },
             }),
           ],
@@ -180,7 +180,7 @@ export const r9QualificationCases: readonly EvalCase[] = [
               source: { path: 'a.md', line: 0 },
             }),
             tree('Refill the first-aid kit', {
-              dates: { scheduled: '2027-04-02', due: '2027-04-14' },
+              dates: { start: '2027-04-02', due: '2027-04-14' },
               source: { path: 'a.md', line: 1 },
             }),
             tree('Order seed trays', { dates: { due: '2027-04-08' }, tags: ['#garden'] }),
@@ -192,7 +192,7 @@ export const r9QualificationCases: readonly EvalCase[] = [
           contains: {
             'a.md': [
               '- [ ] Check the park noticeboard #volunteers',
-              '- [ ] Refill the first-aid kit ⏳ 2027-04-02 📅 2027-04-14',
+              '- [ ] Refill the first-aid kit 🛫 2027-04-02 📅 2027-04-14',
               '- [ ] Order seed trays #garden 📅 2027-04-08',
               '- [ ] Print volunteer orientation sheets ⏱️ 45m',
             ],

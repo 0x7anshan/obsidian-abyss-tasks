@@ -1989,7 +1989,6 @@ it('shares one lazy command owner and persists input in scoped JSON outside sett
   let raw: unknown = null;
   const written: string[] = [];
   vi.spyOn(plugin.app, 'loadLocalStorage').mockImplementation((key) => {
-    if (key === 'abyss-tasks-mcp') return null;
     expect(key).toBe('abyss-tasks:command-sessions:v1');
     return structuredClone(raw);
   });
@@ -2238,7 +2237,6 @@ it.each(['before', 'after'] as const)(
       })),
     };
     const readLegacy = (key: string): unknown => {
-      if (key === 'abyss-tasks-mcp') return null;
       expect(key).toBe('abyss-tasks:command-sessions:v1');
       return structuredClone(legacy);
     };

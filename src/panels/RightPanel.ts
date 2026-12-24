@@ -16,6 +16,10 @@ import type { TaskContextAction } from '../ui/taskContextMenu';
 import type { TaskDependencySearchProvider } from '../ui/TaskDependencySearchProvider';
 import { InspectorDependencies } from './right/InspectorDependencies';
 import { mountInspectorFieldVisibility } from './right/inspectorFieldVisibility';
+import {
+  bindInspectorOutsideClick,
+  type InspectorOutsideClickHandle,
+} from './right/inspectorOutsideClick';
 import { InspectorPlanningSurfaces } from './right/InspectorPlanningSurfaces';
 import { growCommentEditor, InspectorSections } from './right/InspectorSections';
 import type {
@@ -32,6 +36,7 @@ import type { StatusRegistry } from '../status/StatusRegistry';
 import {
   cloneTaskSnapshot,
   durationMinutes,
+  effectiveTaskPlanning,
   localTime,
   sameTaskNodeRef,
   taskPrefixForSubtask,
@@ -122,6 +127,8 @@ interface RightPanelOptions {
   readonly commentTimeContext?: CommentTimeContextProvider | undefined;
   readonly interactionOwnership?: InteractionOwnershipPort | undefined;
   readonly timeTracking?: TrackingSurface | undefined;
+  /** Collapses the task details column when a click lands outside it. */
+  readonly onOutsideClick?: ((event: MouseEvent) => void) | undefined;
 }
 
 interface TextDraftSnapshot {
@@ -322,6 +329,8 @@ export class RightPanel {
   private readonly commentTimeContext_abyssPrivate: CommentTimeContextProvider | undefined;
   private readonly interactionOwnership_abyssPrivate: InteractionRegistry<string>;
   private readonly timeTracking_abyssPrivate: TrackingSurface | undefined;
+  private readonly onOutsideClick_abyssPrivate: ((event: MouseEvent) => void) | undefined;
+  private outsideClick_abyssPrivate: InspectorOutsideClickHandle | undefined;
   private timeBadge_abyssPrivate: TimeBadgeHandle | undefined;
   private off_abyssPrivate?: () => void;
   private offDependencyQueries_abyssPrivate: (() => void) | undefined;
@@ -404,6 +413,7 @@ export class RightPanel {
     this.commentTimeContext_abyssPrivate = commentTimeContext;
     this.interactionOwnership_abyssPrivate = new InteractionRegistry(interactionOwnership);
     this.timeTracking_abyssPrivate = timeTracking;
+    this.onOutsideClick_abyssPrivate = options.onOutsideClick;
     this.planningSurfaces_abyssPrivate = new InspectorPlanningSurfaces({
       recurrenceInput: options.recurrenceInput,
       app,
@@ -587,6 +597,7 @@ export class RightPanel {
       this.state_abyssPrivate.get('taskStack'),
       false,
     );
+    this.mountOutsideClick_abyssPrivate(container);
     const offSelection = this.state_abyssPrivate.on('taskStack', (next, previous) => {
       this.creation_abyssPrivate = undefined;
       const prior = this.dependencyTask_abyssPrivate(previous);
@@ -636,6 +647,8 @@ export class RightPanel {
       else this.dependencies_abyssPrivate.clearDropClasses();
     });
     this.off_abyssPrivate = () => {
+      this.outsideClick_abyssPrivate?.dispose();
+      this.outsideClick_abyssPrivate = undefined;
       offSelection();
       offHistory();
       offDrag();
@@ -648,6 +661,17 @@ export class RightPanel {
       });
     });
     this.render_abyssPrivate();
+  }
+
+  private mountOutsideClick_abyssPrivate(container: HTMLElement): void {
+    const onOutsideClick = this.onOutsideClick_abyssPrivate;
+    if (onOutsideClick === undefined) return;
+    this.outsideClick_abyssPrivate = bindInspectorOutsideClick({
+      root: container,
+      onOutsideClick: (event) => {
+        if (this.state_abyssPrivate.get('mode') === 'tasks') onOutsideClick(event);
+      },
+    });
   }
 
   private advanceSelectionEpoch_abyssPrivate(
@@ -710,6 +734,7 @@ export class RightPanel {
   onWindowMigrated(): void {
     this.stopFieldVisibility_abyssPrivate?.();
     this.stopFieldVisibility_abyssPrivate = mountInspectorFieldVisibility(this.el_abyssPrivate);
+    this.outsideClick_abyssPrivate?.rebind();
     this.listActivation_abyssPrivate.abort();
     const draft = this.captureDraftState();
     this.dependencies_abyssPrivate.cancelSearch();
@@ -725,6 +750,8 @@ export class RightPanel {
   }
 
   destroy(): void {
+    this.outsideClick_abyssPrivate?.dispose();
+    this.outsideClick_abyssPrivate = undefined;
     this.stopFieldVisibility_abyssPrivate?.();
     this.stopFieldVisibility_abyssPrivate = undefined;
     this.listActivation_abyssPrivate.abort();
@@ -2146,9 +2173,7 @@ export class RightPanel {
     }
     this.planningSurfaces_abyssPrivate.renderPriorityChip(chips, task);
     this.planningSurfaces_abyssPrivate.renderRecurrenceChip(chips, task);
-    if (task.planning.scheduled != null)
-      this.planningSurfaces_abyssPrivate.renderScheduledChip(chips, task);
-    if (task.planning.start != null)
+    if (effectiveTaskPlanning(task.status, task.planning).start != null)
       this.planningSurfaces_abyssPrivate.renderStartChip(chips, task);
     this.planningSurfaces_abyssPrivate.renderAddDateMenu(chips, task);
     for (const tag of task.tags) this.planningSurfaces_abyssPrivate.renderTagChip(chips, task, tag);
@@ -2518,12 +2543,7 @@ export class RightPanel {
   }
 
   private async clearDate_abyssPrivate(task: TaskLike): Promise<void> {
-    await this.executePlanningPatch_abyssPrivate(
-      task,
-      task.planning.due != null || task.planning.scheduled == null
-        ? { due: { type: 'clear' } }
-        : { scheduled: { type: 'clear' } },
-    );
+    await this.executePlanningPatch_abyssPrivate(task, { due: { type: 'clear' } });
   }
 
   private async clearPlanningDate_abyssPrivate(task: TaskLike, field: AddDateField): Promise<void> {

@@ -101,7 +101,6 @@ export type TaskTextTarget =
 export interface TaskPlanning {
   readonly created?: LocalDate;
   readonly due?: LocalDate;
-  readonly scheduled?: LocalDate;
   readonly start?: LocalDate;
   readonly completion?: LocalDate;
   readonly cancelled?: LocalDate;
@@ -112,7 +111,6 @@ export interface TaskPlanning {
 export interface SubtaskPlanning {
   readonly created?: LocalDate;
   readonly due?: LocalDate;
-  readonly scheduled?: LocalDate;
   readonly start?: LocalDate;
   readonly completion?: LocalDate;
   readonly cancelled?: LocalDate;

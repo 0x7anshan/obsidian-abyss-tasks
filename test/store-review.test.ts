@@ -45,7 +45,6 @@ describe('README', () => {
       '@ai-sdk/cerebras',
       '@ai-sdk/groq',
       '@ai-sdk/openai',
-      '@modelcontextprotocol/server',
       '@openrouter/ai-sdk-provider',
       '@tanstack/charts',
       'ai',

@@ -168,7 +168,7 @@ it('cancels selected preparation without admitting a write or replacing the stop
       operation: {
         type: 'patch',
         target: root.target,
-        patch: { scheduled: { type: 'set', value: '2026-08-02' } },
+        patch: { due: { type: 'set', value: '2026-08-02' } },
       },
     }),
   );
@@ -183,7 +183,7 @@ it('cancels selected preparation without admitting a write or replacing the stop
           plan: plan.target,
           expectedPlanRevision: plan.revision,
           target: expectDefined(plan.after).target,
-          fields: ['scheduled'],
+          fields: ['due'],
         },
       ],
     });
@@ -227,7 +227,7 @@ it('retains successful selected receipts and blocks replay when remainder refres
         target: root.target,
         patch: {
           markdownTitle: { type: 'set', value: 'Pending' },
-          scheduled: { type: 'set', value: '2026-08-02' },
+          due: { type: 'set', value: '2026-08-02' },
         },
       },
     }),
@@ -243,13 +243,13 @@ it('retains successful selected receipts and blocks replay when remainder refres
           plan: plan.target,
           expectedPlanRevision: plan.revision,
           target: expectDefined(plan.after).target,
-          fields: ['scheduled'],
+          fields: ['due'],
         },
       ],
     });
   });
   await h.session.submit('Save only the date');
-  expect(await h.read('a.md')).toBe('- [ ] Existing ⏳ 2026-08-02\n');
+  expect(await h.read('a.md')).toBe('- [ ] Existing 📅 2026-08-02\n');
   expect(h.session.snapshot()).toMatchObject({
     blocked: true,
     recovery: 'uncertain',
@@ -274,7 +274,7 @@ it.each([false, true])(
         operation: {
           type: 'patch',
           target: root.target,
-          patch: { scheduled: { type: 'set', value: '2026-08-02' } },
+          patch: { due: { type: 'set', value: '2026-08-02' } },
         },
       }),
     );
@@ -300,7 +300,7 @@ it.each([false, true])(
             plan: plan.target,
             expectedPlanRevision: plan.revision,
             target: expectDefined(plan.after).target,
-            fields: ['scheduled'],
+            fields: ['due'],
           },
         ],
       });
@@ -519,7 +519,7 @@ it('saves semantically selected date fields while retaining the title and child 
         target: root.target,
         patch: {
           markdownTitle: { type: 'set', value: 'Pending title' },
-          scheduled: { type: 'set', value: '2026-08-02' },
+          due: { type: 'set', value: '2026-08-02' },
         },
       },
     }),
@@ -547,18 +547,18 @@ it('saves semantically selected date fields while retaining the title and child 
           plan: plan.target,
           expectedPlanRevision: plan.revision,
           target: expectDefined(plan.after).target,
-          fields: ['scheduled'],
+          fields: ['due'],
         },
       ],
     });
   });
   await h.session.submit('Save only the date; keep the rest pending');
-  expect(await h.read('a.md')).toBe('- [ ] Existing ⏳ 2026-08-02\n');
+  expect(await h.read('a.md')).toBe('- [ ] Existing 📅 2026-08-02\n');
   expect(h.session.snapshot().proposal.changes).toHaveLength(1);
   expect(h.session.snapshot().status.kind).toBe('ready');
   expect(h.session.snapshot().status.message).not.toBe('Saved.');
   await h.session.submit('');
-  expect(await h.read('a.md')).toContain('Pending title ⏳ 2026-08-02');
+  expect(await h.read('a.md')).toContain('Pending title 📅 2026-08-02');
   expect((await h.read('a.md')).match(/Pending child/g)).toHaveLength(1);
   expect(h.session.snapshot().status.kind).toBe('saved');
 });
@@ -622,7 +622,7 @@ it('asks before selecting content while a saved-node lifecycle change remains pe
       operation: {
         type: 'patch',
         target: root.target,
-        patch: { scheduled: { type: 'set', value: '2026-08-02' } },
+        patch: { due: { type: 'set', value: '2026-08-02' } },
       },
     }),
   );
@@ -644,7 +644,7 @@ it('asks before selecting content while a saved-node lifecycle change remains pe
           plan: plan.target,
           expectedPlanRevision: plan.revision,
           target: expectDefined(plan.after).target,
-          fields: ['scheduled'],
+          fields: ['due'],
         },
       ],
     });
@@ -676,7 +676,7 @@ it.each([
             target: root.target,
             patch: {
               markdownTitle: { type: 'set', value: `${root.markdownTitle} pending` },
-              scheduled: { type: 'set', value: '2026-08-02' },
+              start: { type: 'set', value: '2026-08-02' },
               due: { type: 'set', value: '2026-08-03' },
             },
           },
@@ -711,7 +711,7 @@ it.each([
                   plan: change.plan.target,
                   expectedPlanRevision: change.plan.revision,
                   target: expectDefined(change.plan.after).target,
-                  fields: second ? ['scheduled', 'due'] : [reversed ? 'description' : 'scheduled'],
+                  fields: second ? ['start', 'due'] : [reversed ? 'description' : 'start'],
                 },
               ],
         ),
@@ -725,7 +725,7 @@ it.each([
     if (reversed) for (const name of names) expect(await h.read('a.md')).toContain(`First ${name}`);
     else
       expect(await h.read('a.md')).toBe(
-        names.map((name) => `- [ ] ${name} ⏳ 2026-08-02\n`).join(''),
+        names.map((name) => `- [ ] ${name} 🛫 2026-08-02\n`).join(''),
       );
     second = true;
     await h.session.submit('Save the dates; keep titles pending');
@@ -736,9 +736,7 @@ it.each([
     const saved = ok(await h.api.tasks.list()).items;
     expect(saved.map((root) => root.markdownTitle)).toEqual(names.map((name) => `${name} pending`));
     expect(
-      saved.every(
-        (root) => root.dates.scheduled === '2026-08-02' && root.dates.due === '2026-08-03',
-      ),
+      saved.every((root) => root.dates.start === '2026-08-02' && root.dates.due === '2026-08-03'),
     ).toBe(true);
     if (reversed)
       for (const name of names) {
@@ -781,7 +779,7 @@ it.each([false, true])(
           target: two.target,
           patch: {
             markdownTitle: { type: 'set', value: 'Two pending' },
-            scheduled: { type: 'set', value: '2026-08-02' },
+            due: { type: 'set', value: '2026-08-02' },
           },
         },
       }),
@@ -822,7 +820,7 @@ it.each([false, true])(
                 plan: change.plan.target,
                 expectedPlanRevision: change.plan.revision,
                 target: expectDefined(change.plan.after).target,
-                fields: ['scheduled'],
+                fields: ['due'],
               },
             ]
           : [{ kind: 'change', index: 0 }],
@@ -839,7 +837,7 @@ it.each([false, true])(
     await h.session.submit('Save only its date');
     expect(h.session.snapshot()).toMatchObject({ blocked: false, status: { kind: 'ready' } });
     expect(h.session.snapshot().journal).toHaveLength(2);
-    expect(await h.read('a.md')).toContain('- [ ] Two ⏳ 2026-08-02');
+    expect(await h.read('a.md')).toContain('- [ ] Two 📅 2026-08-02');
     expect(await h.read('a.md')).not.toContain('Two pending');
     expect(await h.read('a.md')).not.toContain('Copied comment');
     const remainder = expectDefined(h.session.snapshot().proposal.changes[0]);
@@ -849,7 +847,7 @@ it.each([false, true])(
     expect(h.session.snapshot().journal).toHaveLength(3);
     expect(h.session.snapshot().status.kind).toBe('saved');
     expect(await h.read('a.md')).toContain('Added description');
-    expect(await h.read('a.md')).toContain('- [ ] Two pending ⏳ 2026-08-02');
+    expect(await h.read('a.md')).toContain('- [ ] Two pending 📅 2026-08-02');
     if (withCopies) {
       expect((await h.read('a.md')).match(/- \[ \] Same/g)).toHaveLength(2);
       expect((await h.read('a.md')).match(/Copied comment/g)).toHaveLength(1);

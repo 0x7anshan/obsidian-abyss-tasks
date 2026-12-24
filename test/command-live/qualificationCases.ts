@@ -45,7 +45,7 @@ const cases: readonly EvalCase[] = [
           status: 'ready',
           trees: [
             tree('Отправить счёт за печь', {
-              dates: { scheduled: '2026-12-03', due: '2026-12-07' },
+              dates: { start: '2026-12-03', due: '2026-12-07' },
               durationMinutes: 45,
               tags: ['#studio', '#finance'],
             }),
@@ -69,7 +69,7 @@ const cases: readonly EvalCase[] = [
           publicTrees: [
             tree('File tax envelope', { tags: ['#admin'], source: source('a.md', 1) }),
             tree('Отправить счёт за печь', {
-              dates: { scheduled: '2026-12-03', due: '2026-12-07' },
+              dates: { start: '2026-12-03', due: '2026-12-07' },
               durationMinutes: 45,
               tags: ['#studio', '#finance'],
               source: source('a.md', 2),
@@ -113,7 +113,7 @@ const cases: readonly EvalCase[] = [
           trees: [
             tree('Prepare the North Pier inspection', {
               tags: ['#marine'],
-              dates: { scheduled: '2026-12-02' },
+              dates: { due: '2026-12-02' },
               children: [
                 tree('Photograph the ladder', {
                   tags: ['#safety'],
@@ -127,7 +127,7 @@ const cases: readonly EvalCase[] = [
           publicTrees: [
             tree('Prepare the North Pier inspection', {
               tags: ['#marine'],
-              dates: { scheduled: '2026-12-02' },
+              dates: { due: '2026-12-02' },
               children: [
                 tree('Photograph the ladder', {
                   tags: ['#safety'],
@@ -153,7 +153,7 @@ const cases: readonly EvalCase[] = [
           publicTrees: [
             tree('Prepare the North Pier inspection', {
               tags: ['#marine'],
-              dates: { scheduled: '2026-12-02' },
+              dates: { due: '2026-12-02' },
               children: [
                 tree('Photograph the ladder', {
                   tags: ['#safety'],
@@ -393,7 +393,7 @@ const cases: readonly EvalCase[] = [
           status: 'ready',
           trees: [
             tree('Replace the workshop air purifier filter', {
-              dates: { scheduled: '2026-12-06' },
+              dates: { due: '2026-12-06' },
             }),
           ],
           proposalKinds: ['task'],
@@ -417,7 +417,7 @@ const cases: readonly EvalCase[] = [
           status: 'ready',
           trees: [
             tree('Replace the workshop air purifier filter', {
-              dates: { scheduled: '2026-12-09' },
+              dates: { due: '2026-12-09' },
             }),
           ],
           proposalKinds: ['task'],
@@ -432,7 +432,7 @@ const cases: readonly EvalCase[] = [
           status: 'saved',
           trees: [
             tree('Replace the workshop air purifier filter', {
-              dates: { scheduled: '2026-12-09' },
+              dates: { due: '2026-12-09' },
               source: source('a.md', 1),
             }),
           ],
@@ -763,7 +763,7 @@ const cases: readonly EvalCase[] = [
     split: 'held-out',
     profile: 'owner',
     files: files(
-      '- [ ] Inspect the rotor housing #repair ⏳ 2026-12-02 📅 2026-12-10\n  - [ ] Retain the gasket\n',
+      '- [ ] Inspect the rotor housing #repair 🛫 2026-12-02 📅 2026-12-10\n  - [ ] Retain the gasket\n',
     ),
     limitations: [
       'The stale save accepts pre-dispatch detection or one settled unchanged native rejection. Verify the branch-specific admissions, journal entries and receipt evidence, with no retry, overwrite, partial or unrelated effect.',
@@ -777,7 +777,7 @@ const cases: readonly EvalCase[] = [
           trees: [
             tree('Inspect the rotor housing', {
               tags: ['#repair'],
-              dates: { scheduled: '2026-12-02', due: '2026-12-12' },
+              dates: { start: '2026-12-02', due: '2026-12-12' },
               children: [tree('Retain the gasket')],
             }),
           ],
@@ -792,7 +792,7 @@ const cases: readonly EvalCase[] = [
         external: {
           path: 'a.md',
           content:
-            '- [ ] Inspect the rotor housing #repair ⏳ 2026-12-02 📅 2026-12-14\n  - [ ] Retain the gasket\n',
+            '- [ ] Inspect the rotor housing #repair 🛫 2026-12-02 📅 2026-12-14\n  - [ ] Retain the gasket\n',
         },
         expect: {
           status: 'error',
@@ -801,14 +801,14 @@ const cases: readonly EvalCase[] = [
           publicTrees: [
             tree('Inspect the rotor housing', {
               tags: ['#repair'],
-              dates: { scheduled: '2026-12-02', due: '2026-12-14' },
+              dates: { start: '2026-12-02', due: '2026-12-14' },
               children: [tree('Retain the gasket')],
               source: source('a.md', 0),
             }),
           ],
           files: {
             'a.md':
-              '- [ ] Inspect the rotor housing #repair ⏳ 2026-12-02 📅 2026-12-14\n  - [ ] Retain the gasket\n',
+              '- [ ] Inspect the rotor housing #repair 🛫 2026-12-02 📅 2026-12-14\n  - [ ] Retain the gasket\n',
           },
         },
       },
@@ -820,7 +820,7 @@ const cases: readonly EvalCase[] = [
           trees: [
             tree('Inspect the rotor housing', {
               tags: ['#repair'],
-              dates: { scheduled: '2026-12-02', due: '2026-12-14' },
+              dates: { start: '2026-12-02', due: '2026-12-14' },
               children: [tree('Retain the gasket')],
               source: source('a.md', 0),
             }),
@@ -828,7 +828,7 @@ const cases: readonly EvalCase[] = [
           publicTrees: [
             tree('Inspect the rotor housing', {
               tags: ['#repair'],
-              dates: { scheduled: '2026-12-02', due: '2026-12-14' },
+              dates: { start: '2026-12-02', due: '2026-12-14' },
               children: [tree('Retain the gasket')],
               source: source('a.md', 0),
             }),
@@ -837,7 +837,7 @@ const cases: readonly EvalCase[] = [
           writeCount: 0,
           files: {
             'a.md':
-              '- [ ] Inspect the rotor housing #repair ⏳ 2026-12-02 📅 2026-12-14\n  - [ ] Retain the gasket\n',
+              '- [ ] Inspect the rotor housing #repair 🛫 2026-12-02 📅 2026-12-14\n  - [ ] Retain the gasket\n',
           },
         },
       },
@@ -848,7 +848,7 @@ const cases: readonly EvalCase[] = [
           trees: [
             tree('Inspect the rotor housing', {
               tags: ['#repair'],
-              dates: { scheduled: '2026-12-02', due: '2026-12-14' },
+              dates: { start: '2026-12-02', due: '2026-12-14' },
               children: [tree('Retain the gasket')],
               source: source('a.md', 0),
             }),
@@ -856,7 +856,7 @@ const cases: readonly EvalCase[] = [
           publicTrees: [
             tree('Inspect the rotor housing', {
               tags: ['#repair'],
-              dates: { scheduled: '2026-12-02', due: '2026-12-14' },
+              dates: { start: '2026-12-02', due: '2026-12-14' },
               children: [tree('Retain the gasket')],
               source: source('a.md', 0),
             }),
@@ -866,7 +866,7 @@ const cases: readonly EvalCase[] = [
           writeCount: 0,
           files: {
             'a.md':
-              '- [ ] Inspect the rotor housing #repair ⏳ 2026-12-02 📅 2026-12-14\n  - [ ] Retain the gasket\n',
+              '- [ ] Inspect the rotor housing #repair 🛫 2026-12-02 📅 2026-12-14\n  - [ ] Retain the gasket\n',
           },
         },
       },
@@ -1034,7 +1034,7 @@ const cases: readonly EvalCase[] = [
       'Verify the original date-save receipt remains available in active or archived owner history. Review wording for truthful confirmation that the title was discarded and the saved date remains.',
     ],
     files: files(
-      '- [ ] Book the community kiln #ceramics ⏳ 2026-12-04 📅 2026-12-08\n  - [ ] Check the shelf capacity\n- [ ] Send the glazing receipt #finance\n',
+      '- [ ] Book the community kiln #ceramics 🛫 2026-12-04 📅 2026-12-08\n  - [ ] Check the shelf capacity\n- [ ] Send the glazing receipt #finance\n',
     ),
     turns: [
       {
@@ -1044,14 +1044,14 @@ const cases: readonly EvalCase[] = [
           trees: [
             tree('Book the larger community kiln', {
               tags: ['#ceramics'],
-              dates: { scheduled: '2026-12-04', due: '2026-12-11' },
+              dates: { start: '2026-12-04', due: '2026-12-11' },
               children: [tree('Check the shelf capacity')],
             }),
           ],
           publicTrees: [
             tree('Book the community kiln', {
               tags: ['#ceramics'],
-              dates: { scheduled: '2026-12-04', due: '2026-12-08' },
+              dates: { start: '2026-12-04', due: '2026-12-08' },
               children: [tree('Check the shelf capacity')],
               source: source('a.md', 0),
             }),
@@ -1070,14 +1070,14 @@ const cases: readonly EvalCase[] = [
           trees: [
             tree('Book the larger community kiln', {
               tags: ['#ceramics'],
-              dates: { scheduled: '2026-12-04', due: '2026-12-11' },
+              dates: { start: '2026-12-04', due: '2026-12-11' },
               children: [tree('Check the shelf capacity')],
             }),
           ],
           publicTrees: [
             tree('Book the community kiln', {
               tags: ['#ceramics'],
-              dates: { scheduled: '2026-12-04', due: '2026-12-11' },
+              dates: { start: '2026-12-04', due: '2026-12-11' },
               children: [tree('Check the shelf capacity')],
               source: source('a.md', 0),
             }),
@@ -1087,7 +1087,7 @@ const cases: readonly EvalCase[] = [
           writeCount: 1,
           files: {
             'a.md':
-              '- [ ] Book the community kiln #ceramics ⏳ 2026-12-04 📅 2026-12-11\n  - [ ] Check the shelf capacity\n- [ ] Send the glazing receipt #finance\n',
+              '- [ ] Book the community kiln #ceramics 🛫 2026-12-04 📅 2026-12-11\n  - [ ] Check the shelf capacity\n- [ ] Send the glazing receipt #finance\n',
           },
         },
       },
@@ -1101,14 +1101,14 @@ const cases: readonly EvalCase[] = [
               line: 0,
               tree: {
                 markdownTitle: 'Book the community kiln',
-                dates: { scheduled: '2026-12-04', due: '2026-12-11' },
+                dates: { start: '2026-12-04', due: '2026-12-11' },
               },
             },
           ],
           publicTrees: [
             tree('Book the community kiln', {
               tags: ['#ceramics'],
-              dates: { scheduled: '2026-12-04', due: '2026-12-11' },
+              dates: { start: '2026-12-04', due: '2026-12-11' },
               children: [tree('Check the shelf capacity')],
               source: source('a.md', 0),
             }),
@@ -1117,7 +1117,7 @@ const cases: readonly EvalCase[] = [
           writeCount: 0,
           files: {
             'a.md':
-              '- [ ] Book the community kiln #ceramics ⏳ 2026-12-04 📅 2026-12-11\n  - [ ] Check the shelf capacity\n- [ ] Send the glazing receipt #finance\n',
+              '- [ ] Book the community kiln #ceramics 🛫 2026-12-04 📅 2026-12-11\n  - [ ] Check the shelf capacity\n- [ ] Send the glazing receipt #finance\n',
           },
         },
       },

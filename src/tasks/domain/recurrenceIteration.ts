@@ -516,7 +516,6 @@ function validPlanningDuration(value: number | undefined): boolean {
 
 function validOwnerPlanning(planning: TaskPlanning): boolean {
   if (!validPlanningDate(planning.start)) return false;
-  if (!validPlanningDate(planning.scheduled)) return false;
   if (!validPlanningDate(planning.due)) return false;
   if (planning.start !== undefined && planning.due !== undefined && planning.start > planning.due) {
     return false;
@@ -531,7 +530,7 @@ function cleanOwnerChanges(
   return {
     created: edit.addCreatedDate ? `➕ ${edit.today}` : null,
     start: edit.planning.start != null ? `🛫 ${edit.planning.start}` : null,
-    scheduled: edit.planning.scheduled != null ? `⏳ ${edit.planning.scheduled}` : null,
+    scheduled: null,
     due: edit.planning.due != null ? `📅 ${edit.planning.due}` : null,
     completion: null,
     cancelled: null,
@@ -566,15 +565,19 @@ function descendantChanges(
     'task-id': null,
     'depends-on': null,
   };
-  for (const kind of ['start', 'scheduled', 'due'] as const) {
-    const carrier = parsed.carriers.find((candidate) => candidate.kind === kind);
-    const shifted = shiftedDate(
-      typeof carrier?.value === 'string' ? carrier.value : undefined,
-      edit.dayDelta,
-    );
-    if (shifted === null) return { type: 'invalid', code: 'invalid-descendant-date' };
-    if (shifted !== undefined) changes[kind] = `${DATE_MARKERS[kind]} ${shifted}`;
-  }
+  const carrier = (kind: 'start' | 'due' | 'scheduled'): Carrier | undefined =>
+    parsed.carriers.find((candidate) => candidate.kind === kind);
+  const carrierValue = (kind: 'start' | 'due' | 'scheduled'): string | undefined => {
+    const value = carrier(kind)?.value;
+    return typeof value === 'string' ? value : undefined;
+  };
+  const startShifted = shiftedDate(carrierValue('start'), edit.dayDelta);
+  const dueShifted = shiftedDate(carrierValue('due') ?? carrierValue('scheduled'), edit.dayDelta);
+  if (startShifted === null) return { type: 'invalid', code: 'invalid-descendant-date' };
+  if (dueShifted === null) return { type: 'invalid', code: 'invalid-descendant-date' };
+  if (startShifted !== undefined) changes.start = `${DATE_MARKERS.start} ${startShifted}`;
+  if (dueShifted !== undefined) changes.due = `${DATE_MARKERS.due} ${dueShifted}`;
+  if (carrier('scheduled') !== undefined) changes.scheduled = null;
   return { type: 'valid', changes };
 }
 

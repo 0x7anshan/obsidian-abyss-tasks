@@ -339,7 +339,7 @@ it('groups mixed Today dates together and orders compact records by time', async
   const h = await createCanonicalSearchHarness(
     {
       'a.md':
-        '- [ ] late 📅 2026-10-04 ⏰ 18:00\n- [ ] untimed 📅 2026-10-04\n- [ ] early scheduled ⏳ 2026-10-04 📅 2026-10-05 ⏰ 08:00\n- [ ] morning 📅 2026-10-04 ⏰ 09:00\n- [ ] same morning ⏳ 2026-10-04 📅 2026-10-06 ⏰ 09:00\n- [ ] overdue 📅 2026-10-03 ⏳ 2026-10-04 ⏰ 20:00',
+        '- [ ] late 📅 2026-10-04 ⏰ 18:00\n- [ ] untimed 📅 2026-10-04\n- [ ] early scheduled 📅 2026-10-04 ⏰ 08:00\n- [ ] morning 📅 2026-10-04 ⏰ 09:00\n- [ ] same morning 📅 2026-10-04 ⏰ 09:00\n- [ ] overdue 📅 2026-10-03 ⏳ 2026-10-04 ⏰ 20:00',
     },
     settings,
   );
@@ -625,7 +625,7 @@ it('organizes exact sibling addresses and reveals a filtered nested parent witho
   }
 });
 
-it('filters intervals and independent scheduled dates with own-node AND clauses in hydrated and cooperative organization', async () => {
+it('filters intervals and due points with own-node AND clauses in hydrated and cooperative organization', async () => {
   const h = await createCanonicalSearchHarness(
     {
       'dates.md': [
@@ -663,9 +663,9 @@ it('filters intervals and independent scheduled dates with own-node AND clauses 
       ),
     ).toEqual([0, 4, 2, 1]);
     for (const [value, expected] of [
-      ['2026-10-08', [2]], // independent scheduled date outside the valid interval
+      ['2026-10-08', []], // legacy scheduled date is ignored when due is present
       ['2026-10-09', [0, 2]], // start endpoints, excluding parent and sibling decoys
-      ['2026-10-10', [0, 4, 2]], // interior and scheduled point
+      ['2026-10-10', [0, 2]], // interior; legacy scheduled point is ignored
       ['2026-10-11', [0, 2]], // due endpoint and gap between fallback points
       ['2026-10-12', [4, 2]], // due point
       ['2026-10-13', [2]],

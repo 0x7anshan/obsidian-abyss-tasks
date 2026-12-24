@@ -1,11 +1,11 @@
 # Architecture
 
 Abyss Tasks reads tasks from vault Markdown. The sidebar, calendar, projects and Analysis
-share the same index. Views issue application commands. Command mode, MCP and external
-plugins reach those commands through the [versioned API](#public-client-and-command-mode).
+share the same index. Views issue application commands. Command mode and external plugins
+reach those commands through the [versioned API](#public-client-and-command-mode).
 
 [State ownership](#where-state-lives) · [Task writes](#task-changes) · [Rules](#evaluate-a-task-rule) ·
-[Views](#views-and-derived-data) · [MCP](#local-mcp-clients) · [Verification](#verifying-a-change)
+[Views](#views-and-derived-data) · [Verification](#verifying-a-change)
 
 ## From a note to the screen and back
 
@@ -17,7 +17,6 @@ flowchart LR
   Rules -->|checked command| Service[TaskApplicationService]
   View -->|task command| Service
   Agent[Command mode] -->|versioned client| API[TaskApiProvider]
-  MCP[Local MCP] -->|versioned client| API
   API -->|task operations| Service
   Service -->|repository port| Repo[ObsidianTaskRepository]
   Repo -->|guarded write| Vault
@@ -44,7 +43,7 @@ New views import the [internal task contracts](src/tasks/index.ts).
 | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | Task hierarchy, fields, comments, dependencies and time entries     | Vault Markdown. The index, search results, forecasts and totals are rebuildable.                                                          |
 | Project membership and properties                                   | Project notes and configured membership rules. Each panel's [ProjectStore](src/projects/ProjectStore.ts) derives its list and statistics. |
-| Configuration and saved views                                       | `data.json` holds static settings. `state.json` holds versioned view preferences and the desktop MCP configuration.                       |
+| Configuration and saved views                                       | `data.json` holds static settings. `state.json` holds versioned view preferences.                                                         |
 | Rule definitions, groups, confirmed run counts and pending archives | [RulesStore](src/rules/RuleStore.ts) owns the plugin directory's versioned `rules.json`.                                                  |
 | Navigation, selection, inspector drafts and undo                    | [AppState](src/app/AppState.ts) and interaction controllers live with the open view.                                                      |
 | Command conversations, proposals and write journal                  | [CommandSessionStore](src/ai/CommandSessionStore.ts) manages session files in the plugin directory.                                       |
@@ -53,7 +52,8 @@ New views import the [internal task contracts](src/tasks/index.ts).
 ### Change a setting or a saved view
 
 A project field definition belongs to static configuration, its column visibility to saved view
-state and the active cell to the current interaction. Classify persisted keys in the
+state and the active cell to the current interaction. Rail item visibility is static configuration
+because it applies across panels. Classify persisted keys in the
 [ownership roster](test/architecture/settingsOwnership.ts) and use the
 [settings coordinator](src/settings/persistence.ts). Checkbox status changes must also update
 the status catalog, UI registry and index.
@@ -241,6 +241,12 @@ block. Further tasks reuse the verified file. Public writes to that file return 
 during provisioning to avoid waiting on the template's own queue. External v1 creation uses
 static templates. [Capture tests](test/task-capture-controller.test.ts)
 
+Planning persists a start date and a due date. A legacy `⏳` scheduled marker reads as the due
+date when no `📅` date exists, and the next due edit rewrites it as `📅`. A done task's
+`✅` completion date supplies the effective due date for display, sorting, timelines and the
+calendar; the authored due date stays in Markdown and returns when the task is unchecked. The
+two dates may share a day, while an inverted span is rejected before any write.
+
 The status command checks [dependencies](src/tasks/application/TaskDependencyService.ts) and
 recurrence. Markdown checkbox changes reach Rules through the index. Timers belong to individual
 occurrences and continue across status changes. Manual and rule actions share the
@@ -267,7 +273,8 @@ writers and host APIs. Each new access needs a narrow reason and acceptance and 
 
 [PanelView](src/views/PanelView.ts) owns the sidebar lifetime. The rail switches modes, the
 left panel navigates and the center displays collections. The right panel owns inspector
-edits, drafts and undo. [TaskModal](src/ui/TaskModal.ts) reuses the inspector with its own
+edits, drafts and undo. A click outside the docked task-details column collapses it; selecting
+a task reveals it again, and compact overlays keep their own controls. [TaskModal](src/ui/TaskModal.ts) reuses the inspector with its own
 selection. Reuse the [task menu](src/ui/taskContextMenu.ts), [card renderer](src/panels/center/TaskCardRenderer.ts)
 and panel commands. Capture the clicked node when constructing an action so a later selection
 cannot redirect it. [Menu tests](test/task-menus.test.ts) · [Inspector writes](test/right-panel-writers.test.ts) ·
@@ -399,13 +406,13 @@ adds two task-hours and one elapsed hour.
 
 ## Public client and Command mode
 
-External plugins, Command mode and MCP use [TaskApiProvider](src/integrations/TaskApiProvider.ts).
+External plugins and Command mode use [TaskApiProvider](src/integrations/TaskApiProvider.ts).
 Open a versioned client with `getApi(1, { consumerId })`. Opaque targets expire and must be
 resolved again after a reload. Check revisions before writing. A partial read or unfinished
 page sequence cannot establish absence. Dispose clients to release subscriptions and pending reads.
 
-Command mode and MCP share [v1 client helpers](src/apiClient/) for bounded reads, task
-trees, reviewed content and project validation. Both check revisions as they follow pages.
+Command mode uses [v1 client helpers](src/apiClient/) for bounded reads, task trees,
+reviewed content and project validation. They check revisions as they follow pages.
 Each adapter owns its references, diagnostics and write policy.
 
 The [request registry](src/integrations/TaskRequestRegistry.ts) recognizes retries by consumer
@@ -432,46 +439,8 @@ original targets. A partial write requires reconciliation across the affected no
 Command stages one graph proposal for review. [Task badges](src/ui/commandMode/CommandDependencyBadges.ts)
 combine the proposed edges with saved links at the matching task revision and graph generation.
 Reads made for display stay local to the task tree and never enter the agent's evidence or history.
-
-MCP [task details](src/mcp/taskDetails.ts)
-include direct links on request. The detail cursor pins the graph observation across pages.
-`update_tasks` accepts either ordinary changes or one [dependency batch](src/mcp/taskDependencies.ts)
-through the same FIFO queue. Both modes support `dryRun`. Command and MCP use v1 and read
-back each changed dependent.
-[Public API tests](test/public-api-dependencies.test.ts) · [MCP tools](MCP.md#task-dependencies)
-
-### Local MCP clients
-
-[MCP settings](src/mcp/settings.ts) control a desktop [HTTP listener](src/mcp/http.ts)
-on `127.0.0.1`. It checks Host, rejects browser origins and defaults to off. Without
-authorization, local processes can read and change tasks and projects.
-
-The [settings coordinator](src/settings/persistence.ts) stores [listener preferences](src/settings/mcpPreferences.ts)
-under `mcp.desktop` in `state.json`. These include `enabled`, `port` and the `authorization`
-flag. Desktop imports legacy local settings only if this record is absent. View saves
-preserve the current on-disk policy. MCP saves keep synced views and reject stale edits.
-Mobile preserves the policy without hosting the server or showing its controls. Tokens stay
-in device SecretStorage. Explicit enable can issue a missing token. Automatic startup cannot.
-
-The [MCP adapter](src/mcp/server.ts) attaches the task skill and tools to a fresh server per request.
-A shared v1 client owns references and has the same static template limits as external plugins.
-[Task selections](src/mcp/taskReads.ts) pin revisions across pages. [Project writes](src/mcp/projects.ts)
-check the configured schema and resolve exact targets. Shifts recheck task identities after
-metadata changes. The task service supplies and applies Inbox policy.
-[Tools and workflows](MCP.md) · [Evaluation](MCP_EVALUATION.md)
-
-All MCP clients in a vault share [one FIFO write queue](src/mcp/operations.ts). Each job covers
-an entire operation. A key and argument digest identify a write. Device-local fingerprints
-outlive the in-memory results. After reload or an uncertain outcome, check current state
-before retrying. Earlier stages of a partial operation may have committed.
-
-[Port recovery](src/mcp/port.ts) retries listener failures on the same address with bounded
-backoff. It preserves authorization, references and the queue without replaying requests.
-A client disconnect cancels its stream. A request failure cannot trigger a restart.
-Disabling MCP, switching ports or unloading cancels recovery. A failed manual port change
-keeps the old listener.
-[Protocol tests](test/mcp-server.test.ts) · [Queue](test/mcp-operations.test.ts) ·
-[Recovery](test/mcp-recovery.test.ts) · [Projects](test/mcp-projects.test.ts) · [Tasks](test/mcp-tasks.test.ts)
+Command uses v1 and reads back each changed dependent.
+[Public API tests](test/public-api-dependencies.test.ts)
 
 ### Add an operation to Command mode
 

@@ -328,6 +328,30 @@ function uniqueEntries<T>(
   return Array.isArray(value) && value.every(valid) && new Set(value.map(id)).size === value.length;
 }
 
+const SCHEDULED_OWNER_KINDS = ['predicate', 'clear', 'setDate'];
+const SCHEDULED_OWNER_SOURCES = ['task', 'parent'];
+function isScheduledFieldOwner(value: Record<string, unknown>): boolean {
+  const kind = String(value['kind']);
+  const source = String(value['source']);
+  return SCHEDULED_OWNER_KINDS.includes(kind) || SCHEDULED_OWNER_SOURCES.includes(source);
+}
+function migrateScheduledDate(value: unknown): void {
+  if (Array.isArray(value)) {
+    for (const item of value) migrateScheduledDate(item);
+    return;
+  }
+  if (!object(value)) return;
+  if (value['field'] === 'scheduled' && isScheduledFieldOwner(value)) value['field'] = 'due';
+  for (const child of Object.values(value)) migrateScheduledDate(child);
+}
+function migrateStoredRuleScheduledFields(rule: unknown): void {
+  if (!object(rule)) return;
+  const definition = rule['definition'];
+  if (!object(definition)) return;
+  migrateScheduledDate(definition['when']);
+  migrateScheduledDate(definition['then']);
+}
+
 export function readRuleFile(bytes: string | null, filename = RULES_FILENAME): RuleFile {
   if (bytes === null) return emptyRuleFile();
   let value: unknown;
@@ -339,6 +363,7 @@ export function readRuleFile(bytes: string | null, filename = RULES_FILENAME): R
   if (!object(value) || value['version'] !== 1) throw Error(`Unsupported ${filename} version.`);
   const rules: unknown = value['rules'],
     groups: unknown = value['groups'];
+  if (Array.isArray(rules)) for (const rule of rules) migrateStoredRuleScheduledFields(rule);
   if (
     !uniqueEntries(rules, storedRule, (rule) => rule.definition.id) ||
     !uniqueEntries(groups, ruleFolder, (group) => group.id)

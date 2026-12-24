@@ -270,32 +270,32 @@ describe('LeftPanel smart lists', () => {
     const todayTasks = Array.from({ length: 10 }, (_, line) =>
       task({
         source: { line },
-        planning: line < 5 ? { due: '2026-10-03' } : { scheduled: '2026-10-03' },
+        planning: line < 5 ? { due: '2026-10-03' } : { start: '2026-10-03' },
       }),
     );
     todayTasks.push(
       task({ source: { line: 14 }, status: 'in-progress', planning: { due: '2026-10-03' } }),
-      task({ source: { line: 17 }, status: 'in-progress', planning: { scheduled: '2026-10-03' } }),
+      task({ source: { line: 17 }, status: 'in-progress', planning: { start: '2026-10-03' } }),
     );
     const overdueTasks = [
       task({ source: { line: 10 }, planning: { due: '2026-10-02' } }),
       task({
         source: { line: 11 },
-        planning: { due: '2026-10-02', scheduled: '2026-10-03' },
+        planning: { due: '2026-10-02' },
       }),
       task({ source: { line: 18 }, status: 'in-progress', planning: { due: '2026-10-02' } }),
       task({
         source: { line: 19 },
         status: 'in-progress',
-        planning: { due: '2026-10-02', scheduled: '2026-10-03' },
+        planning: { due: '2026-10-02' },
       }),
     ];
     const excluded = [
       task({ source: { line: 12 }, status: 'done', planning: { due: '2026-10-03' } }),
       task({ source: { line: 13 }, status: 'cancelled', planning: { due: '2026-10-02' } }),
       task({ source: { line: 20 }, status: 'done', planning: { due: '2026-10-02' } }),
-      task({ source: { line: 21 }, status: 'cancelled', planning: { scheduled: '2026-10-03' } }),
-      task({ source: { line: 15 }, planning: { scheduled: '2026-10-02' } }),
+      task({ source: { line: 21 }, status: 'cancelled', planning: { start: '2026-10-03' } }),
+      task({ source: { line: 15 }, planning: { start: '2026-10-02' } }),
       task({ source: { line: 16 } }),
     ];
     try {
@@ -308,13 +308,13 @@ describe('LeftPanel smart lists', () => {
             task({
               source: { line: 11 },
               ref: { revision: 'another-detached-snapshot' },
-              planning: { due: '2026-10-02', scheduled: '2026-10-03' },
+              planning: { due: '2026-10-02' },
             }),
             task({
               source: { line: 19 },
               ref: { revision: 'detached-in-progress-snapshot' },
               status: 'in-progress',
-              planning: { due: '2026-10-02', scheduled: '2026-10-03' },
+              planning: { due: '2026-10-02' },
             }),
           ],
           '12+4',
@@ -369,10 +369,10 @@ describe('LeftPanel smart lists', () => {
     }
   });
 
-  it('countUpcoming matches due ?? scheduled > today', () => {
+  it('countUpcoming matches due or start > today', () => {
     const tasks = [
       task({ source: { line: 0 }, status: 'open', planning: { due: '2099-12-31' } }),
-      task({ source: { line: 1 }, status: 'open', planning: { scheduled: '2099-01-01' } }),
+      task({ source: { line: 1 }, status: 'open', planning: { start: '2099-01-01' } }),
       task({ source: { line: 2 }, status: 'open', presentation: {} }),
       task({ source: { line: 3 }, status: 'open', planning: { due: '2020-01-01' } }),
       task({ source: { line: 4 }, status: 'done', planning: { due: '2099-12-31' } }),

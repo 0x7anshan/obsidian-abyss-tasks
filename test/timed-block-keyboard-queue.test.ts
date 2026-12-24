@@ -49,7 +49,6 @@ function taskAt(
     line?: number;
     duration?: number;
     due?: string | null;
-    scheduled?: string;
     start?: string;
   } = {},
 ): TaskSnapshot {
@@ -60,7 +59,6 @@ function taskAt(
     source: { filePath, line },
     planning: {
       ...(overrides.due === null ? {} : { due: overrides.due ?? '2026-07-20' }),
-      ...(overrides.scheduled === undefined ? {} : { scheduled: overrides.scheduled }),
       ...(overrides.start === undefined ? {} : { start: overrides.start }),
       time,
       ...(overrides.duration === undefined ? {} : { duration: overrides.duration }),
@@ -102,10 +100,10 @@ async function expectSecondCall(execute: ReturnType<typeof vi.fn>): Promise<void
 
 describe('TimedBlockKeyboardQueue', () => {
   it.each(['pending', 'settled'] as const)(
-    'preserves the due point authority after a %s keyboard edit of its scheduled point',
+    'preserves the due point authority after a %s keyboard time edit',
     async (phase) => {
       const app = await createAppWithFiles({
-        'qa.md': '- [ ] Paired ⏳ 2026-10-19 📅 2026-10-20 ⏰ 09:00 ⏱️ 1h',
+        'qa.md': '- [ ] Paired 📅 2026-10-20 ⏰ 09:00 ⏱️ 1h',
       });
       seedTaskCache(app, 'qa.md', [{ task: ' ', parent: -1, line: 0 }]);
       const application = configuredTaskApplication(app, DEFAULT_SETTINGS);
@@ -129,15 +127,14 @@ describe('TimedBlockKeyboardQueue', () => {
         });
         const hooks = harness().hooks;
         const queue = new TimedBlockKeyboardQueue({ ...application.tasks, execute }, hooks);
-        const [scheduled, due] = displays();
-        queue.enqueue(expectDefined(scheduled), { type: 'move-time', deltaMinutes: 5 });
-        const pending =
-          phase === 'pending' ? queue.settlePointerTask(expectDefined(due)) : undefined;
+        const due = expectDefined(displays()[0]);
+        queue.enqueue(due, { type: 'move-time', deltaMinutes: 5 });
+        const pending = phase === 'pending' ? queue.settlePointerTask(due) : undefined;
         gate.resolve();
         await vi.waitFor(() => {
           expect(hooks.onSettled).toHaveBeenCalledOnce();
         });
-        const currentDue = expectDefined(displays()[1]);
+        const currentDue = expectDefined(displays()[0]);
         const pointer = await (pending ?? queue.settlePointerTask(currentDue));
         const commands = new CalendarCommands({
           tasks: application.tasks,
@@ -151,10 +148,9 @@ describe('TimedBlockKeyboardQueue', () => {
             dayDelta: 2,
             destination: 'time-grid',
           },
-          phase === 'pending' ? expectDefined(due) : currentDue,
+          phase === 'pending' ? due : currentDue,
         );
         expect(application.index.list()[0]?.planning).toMatchObject({
-          scheduled: '2026-10-19',
           due: '2026-10-22',
           time: '10:00',
         });
@@ -684,67 +680,59 @@ describe('TimedBlockKeyboardQueue', () => {
     application.index.destroy();
   });
 
-  it.each([
-    ['scheduled-only', null, '2026-07-10'],
-    ['scheduled with an unrelated deadline', '2026-08-30', '2026-07-10'],
-  ] as const)(
-    'extends a %s task right from its rendered scheduled anchor, then from returned due',
-    async (_label, originalDue, scheduled) => {
-      const first = deferred<TaskCommandResult>();
-      const second = deferred<TaskCommandResult>();
-      const execute = vi
-        .fn<TaskApplicationApi['execute']>()
-        .mockReturnValueOnce(first.promise)
-        .mockReturnValueOnce(second.promise);
-      const { queue } = harness(execute);
-      const original = taskAt('09:00', 'revision-1', { due: originalDue, scheduled });
+  it('extends a due-only task right from its rendered due anchor, then from returned due', async () => {
+    const first = deferred<TaskCommandResult>();
+    const second = deferred<TaskCommandResult>();
+    const execute = vi
+      .fn<TaskApplicationApi['execute']>()
+      .mockReturnValueOnce(first.promise)
+      .mockReturnValueOnce(second.promise);
+    const { queue } = harness(execute);
+    const original = taskAt('09:00', 'revision-1', { due: '2026-07-10' });
 
-      queue.enqueue(original, { type: 'extend-due', days: 1 });
-      queue.enqueue(original, { type: 'extend-due', days: 1 });
-      expect(execute).toHaveBeenNthCalledWith(
-        1,
-        {
-          type: 'extend-span',
-          ref: refMatching({ revision: 'revision-1' }),
+    queue.enqueue(original, { type: 'extend-due', days: 1 });
+    queue.enqueue(original, { type: 'extend-due', days: 1 });
+    expect(execute).toHaveBeenNthCalledWith(
+      1,
+      {
+        type: 'extend-span',
+        ref: refMatching({ revision: 'revision-1' }),
+        due: '2026-07-11',
+      },
+      expect.any(Object) as NonNullable<Parameters<TaskApplicationApi['execute']>[1]>,
+    );
+
+    first.resolve(
+      ok(
+        taskAt('09:00', 'revision-2', {
+          start: '2026-07-10',
           due: '2026-07-11',
-        },
-        expect.any(Object) as NonNullable<Parameters<TaskApplicationApi['execute']>[1]>,
-      );
-
-      first.resolve(
-        ok(
-          taskAt('09:00', 'revision-2', {
-            scheduled,
-            start: scheduled,
-            due: '2026-07-11',
-          }),
-        ),
-      );
-      await expectSecondCall(execute);
-      expect(execute).toHaveBeenNthCalledWith(
-        2,
-        {
-          type: 'extend-span',
-          ref: refMatching({ revision: 'revision-2' }),
+        }),
+      ),
+    );
+    await expectSecondCall(execute);
+    expect(execute).toHaveBeenNthCalledWith(
+      2,
+      {
+        type: 'extend-span',
+        ref: refMatching({ revision: 'revision-2' }),
+        due: '2026-07-12',
+      },
+      expect.any(Object) as NonNullable<Parameters<TaskApplicationApi['execute']>[1]>,
+    );
+    second.resolve(
+      ok(
+        taskAt('09:00', 'revision-3', {
+          start: '2026-07-10',
           due: '2026-07-12',
-        },
-        expect.any(Object) as NonNullable<Parameters<TaskApplicationApi['execute']>[1]>,
-      );
-      second.resolve(
-        ok(
-          taskAt('09:00', 'revision-3', {
-            scheduled,
-            start: scheduled,
-            due: '2026-07-12',
-          }),
-        ),
-      );
-    },
-  );
+        }),
+      ),
+    );
+  });
 
   it.each([
-    ['scheduled-only', '- [ ] task ⏳ 2026-07-10 ⏰ 09:00\n'],
-    ['scheduled with an unrelated deadline', '- [ ] task ⏳ 2026-07-10 📅 2026-08-30 ⏰ 09:00\n'],
+    ['legacy scheduled-only', '- [ ] task ⏳ 2026-07-10 ⏰ 09:00\n'],
+    ['due-only', '- [ ] task 📅 2026-07-10 ⏰ 09:00\n'],
   ] as const)(
     'repeats a %s right extension through parsed repository/index outcomes',
     async (_label, source) => {
@@ -771,33 +759,25 @@ describe('TimedBlockKeyboardQueue', () => {
       const final = hooks.onCommitted.mock.calls[1]?.[0];
       expect(final?.planning).toMatchObject({
         start: '2026-07-10',
-        scheduled: '2026-07-10',
         due: '2026-07-12',
       });
       expect(application.index.list({ filePath: 'qa.md' })[0]?.planning).toMatchObject({
         start: '2026-07-10',
-        scheduled: '2026-07-10',
         due: '2026-07-12',
       });
       const file = expectDefined(app.vault.getMarkdownFiles()[0]);
       const content = await app.vault.cachedRead(file);
       expect(content).toContain('🛫 2026-07-10');
-      expect(content).toContain('⏳ 2026-07-10');
       expect(content).toContain('📅 2026-07-12');
-      expect(content).not.toContain('2026-08-30');
+      expect(content).not.toContain('⏳');
       application.index.destroy();
     },
   );
 
   it.each([
     ['due-only', { due: '2026-07-10' }],
-    ['scheduled-only', { due: null, scheduled: '2026-07-10' }],
-    ['scheduled with an unrelated deadline', { due: '2026-08-30', scheduled: '2026-07-10' }],
+    ['start-only', { start: '2026-07-10', due: null }],
     ['single-day span', { start: '2026-07-10', due: '2026-07-10' }],
-    [
-      'scheduled with an earlier start',
-      { start: '2026-07-08', scheduled: '2026-07-10', due: null },
-    ],
   ] as const)('does nothing when shrinking a %s task', (_label, planning) => {
     const execute = vi.fn<TaskApplicationApi['execute']>();
     const { queue, hooks } = harness(execute);
@@ -1176,17 +1156,17 @@ describe('materialized child timed keyboard authority', () => {
     [
       'time',
       { type: 'move-time', deltaMinutes: 5 },
-      { time: '10:10', duration: 90, scheduled: '2026-10-08' },
+      { time: '10:10', duration: 90, due: '2026-10-08' },
     ],
     [
       'duration',
       { type: 'resize-duration', deltaMinutes: 5 },
-      { time: '10:00', duration: 100, scheduled: '2026-10-08' },
+      { time: '10:00', duration: 100, due: '2026-10-08' },
     ],
     [
       'date',
       { type: 'shift-schedule', days: 1 },
-      { time: '10:00', duration: 90, scheduled: '2026-10-10' },
+      { time: '10:00', duration: 90, due: '2026-10-10' },
     ],
     [
       'span',
@@ -1194,7 +1174,6 @@ describe('materialized child timed keyboard authority', () => {
       {
         time: '10:00',
         duration: 90,
-        scheduled: '2026-10-08',
         start: '2026-10-08',
         due: '2026-10-10',
       },
@@ -1288,7 +1267,7 @@ it('rebinds normalized child duration before the next queued time edit', async (
       expect(hooks.onSettled).toHaveBeenCalledOnce();
     });
     expect(application.index.list()[0]?.subtasks[0]?.planning).toEqual({
-      scheduled: '2026-10-08',
+      due: '2026-10-08',
       time: '23:25',
       duration: 30,
     });
@@ -1372,7 +1351,7 @@ it('retires queued child edits when a successful result cannot prove the owned c
     expect(executions).toBe(1);
     expect(application.index.list()[0]?.planning).toEqual({});
     expect(application.index.list()[0]?.subtasks[0]?.planning).toEqual({
-      scheduled: '2026-10-08',
+      due: '2026-10-08',
       time: '10:00',
       duration: 95,
     });
@@ -1451,7 +1430,7 @@ it.each([
     'inverted point',
     '🛫 2026-10-10 ⏳ 2026-10-10 📅 2026-10-08',
     '2026-10-10',
-    { start: '2026-10-10', scheduled: '2026-10-10', due: '2026-10-11', time: '10:00' },
+    { start: '2026-10-10', due: '2026-10-11', time: '10:00' },
   ],
 ] as const)(
   'extends a materialized child %s from its occupied date',

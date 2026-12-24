@@ -8,7 +8,6 @@ import { ready, taskEditPreparationHarness } from '../support/taskEditPreparatio
 const body = '\n\t- > Existing description\n\t- 2020-01-02: Historical [[Note]]\n\t- [ ] Child\n';
 const fields: TaskFieldSelection['fields'] = [
   'due',
-  'scheduled',
   'start',
   'time',
   'duration',
@@ -21,7 +20,6 @@ const initial =
   '- [ ] Original [unknown:: keep] #old #shared ⏫ 🔁 every day 🏁 delete 📅 2026-11-08 ⏳ 2026-11-07 🛫 2026-11-06 ⏰ 09:00 ⏱️ 30m';
 const setting: TaskPatch = {
   due: { type: 'set', value: localDate('2026-12-01') },
-  scheduled: { type: 'set', value: localDate('2026-11-30') },
   start: { type: 'set', value: localDate('2026-11-29') },
   time: { type: 'set', value: localTime('13:45') },
   duration: { type: 'set', value: durationMinutes(90) },
@@ -32,7 +30,6 @@ const setting: TaskPatch = {
 };
 const clearing: TaskPatch = {
   due: { type: 'clear' },
-  scheduled: { type: 'clear' },
   start: { type: 'clear' },
   time: { type: 'clear' },
   duration: { type: 'clear' },
@@ -183,7 +180,7 @@ it.each([
       ];
       break;
     case 'unchanged field':
-      selections = [{ ...h.selection, fields: ['scheduled'] }];
+      selections = [{ ...h.selection, fields: ['start'] }];
       break;
     case 'deleted root':
       full = ready(full.append({ type: 'delete', ref: expectDefined(full.after).ref }));

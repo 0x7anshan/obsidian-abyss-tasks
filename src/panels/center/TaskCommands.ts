@@ -369,6 +369,7 @@ export class TaskCommands {
     value: LocalDate | null,
     onResult?: (task: T, result: TaskCommandResult) => void,
   ): Promise<boolean> {
+    if (value !== null && !this.#validDueOrder([task], value)) return false;
     const command = commandPatch(task, {
       due: value === null ? { type: 'clear' } : { type: 'set', value },
     });
@@ -381,7 +382,7 @@ export class TaskCommands {
 
   async setTaskPlanningDates(
     task: TaskCommandSubject,
-    patch: Pick<TaskPatch, 'start' | 'due' | 'scheduled'>,
+    patch: Pick<TaskPatch, 'start' | 'due'>,
     accept: () => boolean,
   ): Promise<boolean> {
     if (!accept() || this.#tasks === undefined || Object.keys(patch).length === 0) return false;
@@ -392,11 +393,28 @@ export class TaskCommands {
     return result.type === 'ok' && result.changed;
   }
 
+  #validDueOrder(tasks: readonly TaskCommandSubject[], value: LocalDate): boolean {
+    if (
+      tasks.some((task) => {
+        const start = commandNode(task).planning.start;
+        return start !== undefined && start > value;
+      })
+    ) {
+      presentTaskCommandResult({
+        type: 'invalid',
+        issues: [{ code: 'inverted-span', field: 'start,due' }],
+      });
+      return false;
+    }
+    return true;
+  }
+
   async applyDueInOrder<T extends TaskCommandSubject>(
     tasks: readonly T[],
     value: LocalDate,
     onResult?: (task: T, result: TaskCommandResult) => void,
   ): Promise<boolean> {
+    if (!this.#validDueOrder(tasks, value)) return false;
     return this.#batch(
       tasks,
       'patch',
@@ -411,6 +429,7 @@ export class TaskCommands {
     onResult?: (task: T, result: TaskCommandResult) => void,
   ): Promise<void> {
     const clear = tasks.every((task) => commandNode(task).planning.due === value);
+    if (!clear && !this.#validDueOrder(tasks, value)) return;
     await this.#batch(
       tasks,
       'patch',

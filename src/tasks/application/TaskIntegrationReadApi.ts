@@ -63,7 +63,7 @@ export interface TaskNodeReadQuery extends TaskReadScope {
   readonly statuses?: readonly TaskStatus[];
   readonly tagsAll?: readonly string[];
   readonly dates?: ReadonlyArray<{
-    readonly field: 'created' | 'start' | 'scheduled' | 'due' | 'completion' | 'cancelled';
+    readonly field: 'created' | 'start' | 'due' | 'completion' | 'cancelled';
     readonly from?: string;
     readonly to?: string;
   }>;
@@ -75,7 +75,7 @@ export interface TaskReadNode {
   readonly line: number;
   readonly status: TaskStatus;
   readonly dates: Readonly<
-    Partial<Record<'created' | 'start' | 'scheduled' | 'due' | 'completion' | 'cancelled', string>>
+    Partial<Record<'created' | 'start' | 'due' | 'completion' | 'cancelled', string>>
   >;
   readonly time?: string;
   readonly durationMinutes?: number;

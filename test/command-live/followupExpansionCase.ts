@@ -5,7 +5,7 @@ const withoutChildren = (value: ReturnType<typeof tree>) =>
   Object.fromEntries(Object.entries(value).filter(([key]) => key !== 'children'));
 const workFile =
   '# Community work\n' +
-  '- [ ] Organize the Eastmere canal-path cleanup #civic ⏳ 2027-05-10 📅 2027-05-17\n' +
+  '- [ ] Organize the Eastmere canal-path cleanup #civic 🛫 2027-05-10 📅 2027-05-17\n' +
   '  - > Use the residents’ group grabbers stored in the North Quay shed.\n' +
   '  - [ ] Confirm access to the North Quay shed #keys\n' +
   '  - Keep the footbridge approach clear for pedestrians.\n' +
@@ -17,7 +17,7 @@ const rootTitle = 'Organize the Eastmere canal-path cleanup';
 const existingRoot = (withSource = false) =>
   tree(rootTitle, {
     tags: ['#civic'],
-    dates: { scheduled: '2027-05-10', due: '2027-05-17' },
+    dates: { start: '2027-05-10', due: '2027-05-17' },
     description: 'Use the residents’ group grabbers stored in the North Quay shed.',
     children: [tree('Confirm access to the North Quay shed', { tags: ['#keys'] })],
     comments: [{ text: 'Keep the footbridge approach clear for pedestrians.' }],
@@ -53,7 +53,7 @@ const eastmereCleanupExpansionCase: EvalCase = {
           withoutChildren(
             tree(rootTitle, {
               tags: ['#civic'],
-              dates: { scheduled: '2027-05-10', due: '2027-05-17' },
+              dates: { start: '2027-05-10', due: '2027-05-17' },
               description: 'Use the residents’ group grabbers stored in the North Quay shed.',
               comments: [{ text: 'Keep the footbridge approach clear for pedestrians.' }],
             }),

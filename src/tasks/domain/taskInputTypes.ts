@@ -11,7 +11,7 @@ export interface TaskInputRange {
   readonly from: number;
   readonly to: number;
 }
-export type TaskInputPlanningRole = 'due' | 'scheduled' | 'start' | 'time';
+export type TaskInputPlanningRole = 'due' | 'start' | 'time';
 export type TaskInputMetadataRole = TaskInputPlanningRole | 'recurrence';
 export interface TaskInputCarrier {
   readonly role: TaskInputMetadataRole;
@@ -29,7 +29,7 @@ export interface TaskInputInspection {
 interface TaskCreateContextMetadata {
   readonly recurrence?: string;
   readonly tags: readonly string[];
-  readonly planning: Pick<TaskPlanning, 'due' | 'scheduled' | 'start' | 'time' | 'duration'>;
+  readonly planning: Pick<TaskPlanning, 'due' | 'start' | 'time' | 'duration'>;
   readonly priority: TaskPriority;
 }
 interface TaskCreatePreviewMetadata extends TaskCreateContextMetadata {
@@ -44,7 +44,7 @@ export type TaskCreatePreview =
       readonly type: 'valid';
       readonly metadata: TaskCreatePreviewMetadata;
       readonly sourceRecurrence?: string;
-      readonly sourcePlanning: Pick<TaskPlanning, 'due' | 'scheduled' | 'start' | 'time'>;
+      readonly sourcePlanning: Pick<TaskPlanning, 'due' | 'start' | 'time'>;
       readonly inbox?: TaskCreateInboxPreview;
     }
   | { readonly type: 'invalid'; readonly issues: readonly TaskIssue[] }
@@ -55,7 +55,7 @@ export type TaskCreateContextPreview =
       readonly referenceDate: LocalDate;
       readonly metadata: TaskCreateContextMetadata;
       readonly sourceRecurrence?: string;
-      readonly sourcePlanning: Pick<TaskPlanning, 'due' | 'scheduled' | 'start' | 'time'>;
+      readonly sourcePlanning: Pick<TaskPlanning, 'due' | 'start' | 'time'>;
       readonly inbox?: TaskCreateInboxPreview;
     }
   | Extract<TaskCreatePreview, { readonly type: 'invalid' | 'unavailable' }>;

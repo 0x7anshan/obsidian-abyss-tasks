@@ -101,7 +101,6 @@ describe('task snapshot JSON-value equality', () => {
     const planningVariants: TaskPlanning[] = [
       { created: localDate('2026-10-02') },
       { due: localDate('2026-10-21') },
-      { scheduled: localDate('2026-10-19') },
       { start: localDate('2026-10-16') },
       { completion: localDate('2026-10-22') },
       { cancelled: localDate('2026-10-23') },

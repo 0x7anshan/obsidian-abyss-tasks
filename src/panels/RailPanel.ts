@@ -1,12 +1,20 @@
-import { setIcon } from 'obsidian';
+import { Menu, setIcon } from 'obsidian';
 import type { AppState, ViewMode } from '../app/AppState';
 import { uiText } from '../languages/messages';
+import { showMenuAtMouseEventWithFocus } from '../ui/nativeMenuFocus';
 import type { PanelNavigationActions } from '../views/panelNavigation';
 
 interface RailItem {
   mode: ViewMode;
   icon: string;
   label: string;
+}
+
+interface RailPanelOptions {
+  readonly statistics?: boolean;
+  readonly rules?: boolean;
+  readonly hiddenModes?: () => readonly ViewMode[];
+  readonly onSetModeHidden?: (mode: ViewMode, hidden: boolean) => void;
 }
 
 const ITEMS: RailItem[] = [
@@ -56,6 +64,7 @@ const ITEMS: RailItem[] = [
 
 export class RailPanel {
   private el!: HTMLElement;
+  private contextMenuHostEl: HTMLElement | undefined;
   private trackingHostEl: HTMLElement | undefined;
   private offMode?: () => void;
   private settingsLifecycle: {
@@ -63,6 +72,12 @@ export class RailPanel {
     modal: HTMLElement;
     observer: MutationObserver;
   } | null = null;
+
+  private readonly onContextMenu = (event: MouseEvent): void => {
+    event.preventDefault();
+    event.stopPropagation();
+    this.openVisibilityMenu(event);
+  };
 
   constructor(
     private readonly state: AppState,
@@ -74,11 +89,14 @@ export class RailPanel {
       };
     },
     private readonly navigation?: PanelNavigationActions,
-    private readonly modes: { statistics?: boolean; rules?: boolean } = {},
+    private readonly options: RailPanelOptions = {},
   ) {}
 
   mount(container: HTMLElement): void {
+    this.contextMenuHostEl?.removeEventListener('contextmenu', this.onContextMenu);
     this.el = container;
+    this.contextMenuHostEl = container;
+    container.addEventListener('contextmenu', this.onContextMenu);
     // The rail is rebuilt on every mode change, so the tracking widget's own element is created
     // once here and re-placed by each render instead of being remounted with the buttons.
     this.trackingHostEl = container.createDiv({ cls: 'abyss-rail-tracking', attr: { hidden: '' } });
@@ -95,6 +113,8 @@ export class RailPanel {
 
   destroy(): void {
     this.disposeSettingsLifecycle();
+    this.contextMenuHostEl?.removeEventListener('contextmenu', this.onContextMenu);
+    this.contextMenuHostEl = undefined;
     this.offMode?.();
     this.trackingHostEl = undefined;
     this.el.empty();
@@ -108,11 +128,11 @@ export class RailPanel {
     this.disposeSettingsLifecycle();
     this.el.empty();
     const mode = this.state.get('mode');
+    const hidden = this.hiddenModes();
 
     const topGroup = this.el.createDiv({ cls: 'abyss-rail-top' });
-    for (const item of ITEMS) {
-      if (item.mode === 'rules' && this.modes.rules !== true) continue;
-      if (item.mode === 'statistics' && this.modes.statistics !== true) continue;
+    for (const item of this.availableItems()) {
+      if (hidden.has(item.mode)) continue;
       const btn = topGroup.createEl('button', {
         cls: `abyss-rail-btn${mode === item.mode ? ' is-active' : ''}`,
         attr: { 'aria-label': item.label },
@@ -134,6 +154,57 @@ export class RailPanel {
     settingsBtn.addEventListener('click', () => {
       this.openSettings(settingsBtn);
     });
+  }
+
+  private availableItems(): readonly RailItem[] {
+    return ITEMS.filter(
+      (item) =>
+        !(item.mode === 'rules' && this.options.rules !== true) &&
+        !(item.mode === 'statistics' && this.options.statistics !== true),
+    );
+  }
+
+  private hiddenModes(): ReadonlySet<ViewMode> {
+    return new Set(this.options.hiddenModes?.() ?? []);
+  }
+
+  private openVisibilityMenu(event: MouseEvent): void {
+    const hidden = this.hiddenModes();
+    const menu = new Menu();
+    for (const item of this.availableItems()) {
+      const visible = !hidden.has(item.mode);
+      menu.addItem((menuItem) =>
+        menuItem
+          .setTitle(item.label)
+          .setIcon(item.icon)
+          .setChecked(visible)
+          .onClick(() => {
+            this.setModeHidden(item.mode, visible);
+          }),
+      );
+    }
+    const previous = this.el.ownerDocument.activeElement;
+    menu.onHide(() => {
+      this.restoreFocus(previous);
+    });
+    showMenuAtMouseEventWithFocus(menu, event);
+  }
+
+  private setModeHidden(mode: ViewMode, hidden: boolean): void {
+    this.options.onSetModeHidden?.(mode, hidden);
+    this.render();
+  }
+
+  private restoreFocus(previous: Element | null): void {
+    const view = this.el.ownerDocument.defaultView;
+    if (
+      previous === null ||
+      view === null ||
+      !(previous instanceof view.HTMLElement) ||
+      !previous.isConnected
+    )
+      return;
+    previous.focus({ preventScroll: true });
   }
 
   private openSettings(settingsButton: HTMLButtonElement): void {

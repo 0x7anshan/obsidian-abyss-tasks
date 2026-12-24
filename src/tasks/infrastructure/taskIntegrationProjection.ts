@@ -10,6 +10,7 @@ import type {
   TaskReadScope,
 } from '../application/TaskIntegrationReadApi';
 import type { StatusCatalog } from '../domain/StatusCatalog';
+import { effectiveTaskPlanning } from '../domain/taskDates';
 import type { TaskNodeSnapshot } from '../domain/taskDependencies';
 import type { TaskOccurrenceAddress } from '../domain/taskOccurrence';
 import { taskNodeSourceLine, taskTreeNodes } from '../domain/taskSearchProjection';
@@ -47,7 +48,7 @@ function address(value: TaskNodeSnapshot, line: number): TaskOccurrenceAddress {
 function hydrateIntegrationNode(value: TaskNodeSnapshot, status: TaskStatus): TaskReadNode {
   const line = taskNodeSourceLine(value.target);
   const parentRef = value.target.type === 'subtask' ? value.target.ref.parent : undefined;
-  const planning = value.node.planning;
+  const planning = effectiveTaskPlanning(status, value.node.planning);
   const { time, duration, ...dates } = planning;
   return Object.freeze({
     value,
@@ -70,7 +71,8 @@ function matches(value: TaskNodeSnapshot, status: TaskStatus, query: TaskNodeRea
       query.tagsAll.every((tag) => value.node.tags.some((authored) => sameTag(tag, authored)))) &&
     (query.dates === undefined ||
       query.dates.every((range) => {
-        const date = value.node.planning[range.field];
+        const planning = effectiveTaskPlanning(status, value.node.planning);
+        const date = range.field === 'due' ? planning.due : planning[range.field];
         return (
           date !== undefined &&
           (range.from === undefined || date >= range.from) &&

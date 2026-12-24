@@ -255,9 +255,9 @@ it('skips unavailable date sources and reports a rejected write once per rule re
       {
         id: 'copy',
         kind: 'setDate',
-        field: 'scheduled',
+        field: 'start',
         mode: 'set',
-        source: { source: 'parent', field: 'due' },
+        source: { source: 'parent', field: 'start' },
       },
       {
         id: 'missing',
@@ -283,7 +283,7 @@ it('skips unavailable date sources and reports a rejected write once per rule re
       {
         id: 'copy',
         kind: 'setDate',
-        field: 'scheduled',
+        field: 'due',
         mode: 'set',
         source: { source: 'latestBlockerDue' },
       },
@@ -373,8 +373,8 @@ it.each([false, true])(
   'clears a recovered write warning only for its own occurrence (another refusal %s)',
   async (another) => {
     const f = await fixture({
-      ...(another && { 'A.md': '- [ ] Work 🛫 2026-03-05 ⏳ 2026-03-05' }),
-      'Z.md': '- [ ] Work 🛫 2026-03-05 ⏳ 2026-02-28',
+      ...(another && { 'A.md': '- [ ] Work 🛫 2026-03-05' }),
+      'Z.md': '- [ ] Work 🛫 2026-02-28',
     });
     const rule = definition(
       { id: 'check', kind: 'predicate', field: 'title', op: 'equals', value: 'Work' },
@@ -384,13 +384,6 @@ it.each([false, true])(
         field: 'due',
         mode: 'set',
         source: { source: 'fixed', day: '2026-03-01' },
-      },
-      {
-        id: 'start',
-        kind: 'setDate',
-        field: 'start',
-        mode: 'set',
-        source: { source: 'task', field: 'scheduled' },
       },
     );
     await f.enable(rule);
@@ -445,7 +438,7 @@ it('retains the current write warning when an edited rule excludes another refus
 it.each(['after a completed run', 'while the planner is running'])(
   'keeps a clause warning visible across a rename %s until the source task is repaired',
   async (timing) => {
-    const f = await fixture({ 'Tasks.md': '- [ ] Read 📅 9999-12-31' }, false);
+    const f = await fixture({ 'Tasks.md': '- [ ] Read 🛫 9999-12-31' }, false);
     const rule: RuleDefinition = {
       id: 'copy-date',
       name: 'Copy the date',
@@ -459,9 +452,9 @@ it.each(['after a completed run', 'while the planner is running'])(
         {
           id: 'copy',
           kind: 'setDate',
-          field: 'scheduled',
+          field: 'due',
           mode: 'set',
-          source: { source: 'task', field: 'due', offset: 1 },
+          source: { source: 'task', field: 'start', offset: 1 },
         },
       ],
     };
@@ -486,11 +479,11 @@ it.each(['after a completed run', 'while the planner is running'])(
       { ruleId: rule.id, nodeId: 'copy', revision: 3 },
     ]);
     expect(f.compute).toHaveBeenCalledTimes(1);
-    await f.h.external('Tasks.md', '- [ ] Read 📅 2026-03-05');
+    await f.h.external('Tasks.md', '- [ ] Read 🛫 2026-03-05');
     await f.runtime.idle();
-    expect(await f.h.read('Tasks.md')).toContain('⏳ 2026-03-06');
+    expect(await f.h.read('Tasks.md')).toContain('📅 2026-03-06');
     expect(f.runtime.status.report.issues).toEqual([]);
-    await f.h.external('Tasks.md', '- [ ] Read 📅 9999-12-31');
+    await f.h.external('Tasks.md', '- [ ] Read 🛫 9999-12-31');
     await f.runtime.idle();
     expect(f.runtime.status.report.issues).toHaveLength(1);
     await f.store.editRule(
@@ -898,7 +891,7 @@ it('returns only the inspected draft’s date warnings with their original claus
       {
         kind: 'setDate',
         id: 'copy',
-        field: 'scheduled',
+        field: 'due',
         mode: 'set',
         source: { source: 'latestBlockerDue' },
       },
@@ -913,7 +906,7 @@ it('returns only the inspected draft’s date warnings with their original claus
       {
         kind: 'setDate',
         id: 'copy',
-        field: 'scheduled',
+        field: 'due',
         mode: 'set',
         source: { source: 'fixed', day: '9999-12-31', offset: 1 },
       },

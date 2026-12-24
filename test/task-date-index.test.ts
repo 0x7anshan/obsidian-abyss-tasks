@@ -26,18 +26,6 @@ describe('TaskDateIndex', () => {
     expect(idx.get(localDate('2026-07-11'))).toHaveLength(0);
   });
 
-  it('a scheduled+due-distinct task is queryable at BOTH dates (body on scheduled, deadline marker on due)', () => {
-    const idx = createIndex();
-    idx.updateFile('a.md', [
-      task({
-        planning: { due: '2026-07-10', scheduled: '2026-07-05' },
-        source: { filePath: 'a.md' },
-      }),
-    ]);
-    expect(idx.get(localDate('2026-07-05'))).toHaveLength(1);
-    expect(idx.get(localDate('2026-07-10'))).toHaveLength(1);
-  });
-
   it('a start+due span indexes under every day in the range inclusive', () => {
     const idx = createIndex();
     idx.updateFile('a.md', [

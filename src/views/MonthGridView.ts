@@ -56,11 +56,8 @@ function monthCompactClass(kind: MonthCompactKind): string {
   return 'abyss-mg-deadline-marker';
 }
 
-function monthCompactSpanRole(task: TaskSnapshot, kind: MonthCompactKind): string {
+function monthCompactSpanRole(_task: TaskSnapshot, kind: MonthCompactKind): string {
   if (kind === 'deadline') return 'due-deadline';
-  if (task.planning.scheduled != null && task.planning.scheduled !== task.planning.due) {
-    return 'scheduled-body';
-  }
   return kind === 'timed' ? 'timed-body' : 'all-day-body';
 }
 

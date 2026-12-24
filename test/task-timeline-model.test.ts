@@ -11,14 +11,12 @@ const d = localDate;
 const planning: TaskPlanning = {
   start: d('2026-10-24'),
   due: d('2026-10-26'),
-  scheduled: d('2026-11-01'),
 };
 
 describe('Task Timeline dates', () => {
-  it('keeps Scheduled independent of the inclusive Start–Due interval', () => {
+  it('derives the range from Start and Due', () => {
     expect(taskTimelineDates(planning)).toEqual({
       range: { kind: 'closed', startDay: '2026-10-24', endDay: '2026-10-26' },
-      scheduled: '2026-11-01',
     });
     expect(taskTimelineDates({ start: d('2026-10-24') })).toEqual({
       range: { kind: 'open-end', startDay: '2026-10-24' },
@@ -41,7 +39,7 @@ describe('Task Timeline dates', () => {
       ),
     ).toMatchObject({ kind: 'rejected' });
   });
-  it('moves civil dates through daylight-saving boundaries, preserving Scheduled and missing endpoints', () => {
+  it('moves civil dates through daylight-saving boundaries, preserving missing endpoints', () => {
     expect(planTaskTimelineEdit(planning, { type: 'move', deltaDays: 2 })).toMatchObject({
       kind: 'ready',
       patch: {
@@ -66,10 +64,7 @@ describe('Task Timeline dates', () => {
       patch: { due: { type: 'set', value: '2026-10-25' } },
     });
   });
-  it('moves only Scheduled and creates an undated interval in one patch', () => {
-    expect(
-      planTaskTimelineEdit(planning, { type: 'move', deltaDays: -2 }, 'scheduled'),
-    ).toMatchObject({ kind: 'ready', patch: { scheduled: { type: 'set', value: '2026-10-30' } } });
+  it('normalizes a drawn interval and rejects moving an undated anchor', () => {
     expect(
       planTaskTimelineEdit({}, { type: 'draw', startDay: '2026-10-26', endDay: '2026-10-24' }),
     ).toMatchObject({
@@ -79,7 +74,7 @@ describe('Task Timeline dates', () => {
         due: { type: 'set', value: '2026-10-26' },
       },
     });
-    expect(planTaskTimelineEdit({}, { type: 'move', deltaDays: 1 }, 'scheduled')).toMatchObject({
+    expect(planTaskTimelineEdit({}, { type: 'move', deltaDays: 1 })).toMatchObject({
       kind: 'rejected',
     });
     expect(planTaskTimelineEdit(planning, { type: 'resizeEnd', day: '2026-02-30' })).toMatchObject({
@@ -118,8 +113,9 @@ describe('Task Timeline dates', () => {
     });
     expect(taskCollectionListState(view).statusGroups).toBeUndefined();
     expect(taskCollectionListState({ ...view, view: 'list' })).toMatchObject(list);
-    expect(normalizeTaskTimelineSettings({ scale: 'invalid', showScheduled: false })).toMatchObject(
-      { scale: 'month', showScheduled: false, showUnscheduled: true },
-    );
+    expect(normalizeTaskTimelineSettings({ scale: 'invalid' })).toMatchObject({
+      scale: 'month',
+      showUnscheduled: true,
+    });
   });
 });

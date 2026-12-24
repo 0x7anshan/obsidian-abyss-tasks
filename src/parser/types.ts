@@ -11,8 +11,7 @@ export interface Task {
   markdownText: string; // display text with link markup ([[…]], [](…)) preserved
   status: TaskStatus; // 'in-progress' from checkbox '/' only; derived date logic lives in views
   statusSymbol: string; // raw char inside [ ]
-  due?: string; // YYYY-MM-DD from 📅
-  scheduled?: string; // YYYY-MM-DD from ⏳
+  due?: string; // YYYY-MM-DD from 📅 (or legacy ⏳)
   start?: string; // YYYY-MM-DD from 🛫
   completion?: string; // YYYY-MM-DD from ✅
   cancelledDate?: string; // YYYY-MM-DD from ❌
@@ -43,7 +42,6 @@ export interface SubTask {
   status: TaskStatus;
   statusSymbol: string;
   due?: string;
-  scheduled?: string;
   start?: string;
   completion?: string;
   cancelledDate?: string;

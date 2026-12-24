@@ -399,7 +399,7 @@ describe('RightPanel planning API delegation', () => {
     expect(process).not.toHaveBeenCalled();
   });
 
-  it('clears the effective Date field scheduled-only, while preserving due-first when both exist', async () => {
+  it('clears the effective Date field', async () => {
     const app = await createAppWithFiles({ 't.md': '- [ ] task ⏳ 2026-07-20\n' });
     const state = new AppState();
     const ref: TaskRef = { filePath: 't.md', line: 0, revision: 'r' };
@@ -420,7 +420,7 @@ describe('RightPanel planning API delegation', () => {
     });
     const current = Object.assign(
       task({
-        planning: { scheduled: '2026-07-20' },
+        planning: { due: '2026-07-20' },
         source: { filePath: 't.md', line: 0 },
       }),
       { ref },
@@ -431,7 +431,7 @@ describe('RightPanel planning API delegation', () => {
     expect(execute).toHaveBeenCalledWith({
       type: 'patch',
       target: { type: 'task', ref },
-      patch: { scheduled: { type: 'clear' } },
+      patch: { due: { type: 'clear' } },
     });
 
     execute.mockClear();
@@ -440,7 +440,7 @@ describe('RightPanel planning API delegation', () => {
       'clearDate',
       Object.assign(
         task({
-          planning: { due: '2026-07-21', scheduled: '2026-07-20' },
+          planning: { due: '2026-07-21' },
           source: { filePath: 't.md', line: 0 },
         }),
         { ref },

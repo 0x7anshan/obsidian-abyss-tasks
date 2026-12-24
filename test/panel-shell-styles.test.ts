@@ -172,6 +172,18 @@ describe('Panel shell top rhythm', () => {
   });
 });
 
+describe('Docked details collapse', () => {
+  it('hides only the task details column while it is collapsed and not compact-open', () => {
+    const collapse = rules.filter((rule) => rule.selector.includes('.is-details-collapsed'));
+
+    expect(collapse).toHaveLength(1);
+    expect(collapse[0]?.selector).toBe(
+      '.abyss-layout--tasks > .abyss-right.is-details-collapsed:not(.is-compact-open)',
+    );
+    expect(collapse[0]?.body).toContain('display: none');
+  });
+});
+
 describe('Global search field geometry', () => {
   it('keeps the global search field flexible and bounded without width animation', () => {
     const globalSearch = declarationsFor('.abyss-search-global');

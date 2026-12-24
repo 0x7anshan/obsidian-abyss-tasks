@@ -304,6 +304,12 @@
   display: none;
 }
 
+/* A click outside the docked Task details column collapses it; the compact
+   overlay and other modes keep their own visibility rules. */
+.abyss-layout--tasks > .abyss-right.is-details-collapsed:not(.is-compact-open) {
+  display: none;
+}
+
 /* Preserve a usable center pane without stranding either side pane. Once the
    three columns would squeeze the center below 320px, the affected side pane
    becomes a keyboard-reachable overlay controlled from the center toolbar. */
@@ -1966,10 +1972,10 @@ button.abyss-project-dashboard-title,
    rule above. Priority remains confined to each task's internal status marker. */
 
 /* ===== Calendar redesign: Planning chips =====
-   Value-bearing only — an unset Start/Plan chip carries .abyss-chip-empty instead (same
+   Value-bearing only — an unset Start chip carries .abyss-chip-empty instead (same
    dashed, untinted placeholder look as the unset Date/Priority chips), so the accent
    tint here signals "this has a value" and doesn't apply to the placeholder state. */
-:is(.abyss-chip-scheduled, .abyss-chip-start):not(.abyss-chip-empty) {
+.abyss-chip-start:not(.abyss-chip-empty) {
   background: color-mix(in srgb, var(--interactive-accent) 14%, transparent);
 }
 
@@ -2222,12 +2228,6 @@ button.abyss-project-dashboard-title,
 
 .abyss-settings-tab .abyss-provider-picker select:not([aria-hidden='true']) {
   inline-size: 12rem;
-}
-
-.abyss-mcp-settings {
-  margin-block-start: var(--size-4-3);
-  padding-block-start: var(--size-4-9);
-  border-block-start: 1px solid var(--background-modifier-border);
 }
 
 body.is-phone .abyss-settings-tab .setting-item-control > select:not([aria-hidden='true']) {
@@ -4006,6 +4006,17 @@ body.is-phone .abyss-panel-view .abyss-center-search:focus {
   align-items: center;
   gap: 0.5rem;
   height: 2rem;
+}
+
+.abyss-popover-error {
+  margin-top: 0.25rem;
+  color: var(--text-error);
+  font-size: var(--font-ui-smaller);
+  line-height: 1.3;
+}
+
+.abyss-popover-error[hidden] {
+  display: none;
 }
 
 .abyss-date-input,
@@ -11227,39 +11238,6 @@ button.abyss-calendar-date[aria-current='date'] .abyss-calendar-date-number {
   border: none;
   background: transparent;
   box-shadow: none;
-}
-
-/* Separate the Scheduled target from the range grips even at compact calendar scales. */
-.abyss-task-timeline-row.has-scheduled-range {
-  min-height: calc(3 * var(--size-4-4));
-}
-
-.abyss-task-timeline-row.has-scheduled-range
-  > .abyss-project-timeline-track
-  > .abyss-project-timeline-bar {
-  top: calc(50% - var(--size-4-3));
-}
-
-.abyss-task-timeline-row.has-scheduled-range
-  .abyss-task-timeline-scheduled-track
-  > .abyss-project-timeline-bar {
-  top: calc(50% + var(--size-4-3));
-}
-
-.abyss-task-timeline-scheduled-track {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.abyss-task-timeline-scheduled-track > .abyss-project-timeline-bar {
-  min-width: var(--size-4-3);
-  max-width: var(--size-4-3);
-  height: var(--size-4-3);
-  border-style: solid;
-  border-radius: var(--radius-s);
-  pointer-events: auto;
-  transform: translateY(-50%) rotate(45deg);
 }
 
 /* Kanban capture has no footer to supply the shared inline input's height. */

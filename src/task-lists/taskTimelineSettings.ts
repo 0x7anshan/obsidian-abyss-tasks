@@ -15,7 +15,6 @@ export interface TaskTimelineSettings {
   scale: ProjectTimelineScale;
   descriptionLines: 0 | 1 | 2 | 'full';
   showMetadata: boolean;
-  showScheduled: boolean;
   showUnscheduled: boolean;
 }
 export function defaultTaskTimelineSettings(): TaskTimelineSettings {
@@ -26,7 +25,6 @@ export function defaultTaskTimelineSettings(): TaskTimelineSettings {
     scale: 'month',
     descriptionLines: 1,
     showMetadata: true,
-    showScheduled: true,
     showUnscheduled: true,
   };
 }
@@ -54,7 +52,6 @@ export function normalizeTaskTimelineSettings(value: unknown): TaskTimelineSetti
       scale === 'day' || scale === 'week' || scale === 'quarter' || scale === 'year'
         ? scale
         : 'month',
-    showScheduled: raw['showScheduled'] !== false,
     showUnscheduled: raw['showUnscheduled'] !== false,
   };
 }

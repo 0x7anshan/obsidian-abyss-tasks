@@ -63,9 +63,9 @@ describe('parseTask', () => {
     expect(t?.text).toBe('Buy groceries');
   });
 
-  it('parses scheduled date', () => {
+  it('folds a scheduled date into due', () => {
     const t = parseTask('- [ ] Review PR ⏳ 2026-06-25', { filePath: 'f.md', line: 0 });
-    expect(t?.scheduled).toBe('2026-06-25');
+    expect(t?.due).toBe('2026-06-25');
     expect(t?.text).toBe('Review PR');
   });
 
@@ -393,14 +393,14 @@ describe('formatTaskLine', () => {
 
   it('leaves already-canonical line unchanged', () => {
     const line =
-      '- [ ] Buy milk #shopping ⏰ 09:00 ⏫ 🔁 every day 🛫 2026-01-01 ⏳ 2026-01-10 📅 2026-01-20 ❌ 2026-01-21 ✅ 2026-01-22';
+      '- [ ] Buy milk #shopping ⏰ 09:00 ⏫ 🔁 every day 🛫 2026-01-01 📅 2026-01-20 ❌ 2026-01-21 ✅ 2026-01-22';
     expect(formatTaskLine(line)).toBe(line);
   });
 
   it('reorders emojis into canonical Tasks order', () => {
     const input = '- [ ] Task 📅 2026-07-01 ⏫ ⏳ 2026-06-25 🛫 2026-06-20';
     const result = formatTaskLine(input);
-    expect(result).toBe('- [ ] Task ⏫ 🛫 2026-06-20 ⏳ 2026-06-25 📅 2026-07-01');
+    expect(result).toBe('- [ ] Task ⏫ 🛫 2026-06-20 📅 2026-07-01');
   });
 
   it('places ⏰ before all other metadata', () => {
@@ -483,9 +483,9 @@ describe('formatTaskLine', () => {
     const out = formatTaskLine(
       '- [ ] Task ✅ 2026-07-22 ❌ 2026-07-21 📅 2026-07-20 ⏳ 2026-07-15 🛫 2026-07-10 ➕ 2026-07-05 🔁 every week ⏬ #work ⏰ 09:00',
     );
-    // canonical: title · #tags · ⏰ · priority · 🔁 · ➕ · 🛫 · ⏳ · 📅 · ❌ · ✅
+    // canonical: title · #tags · ⏰ · priority · 🔁 · ➕ · 🛫 · 📅 · ❌ · ✅
     expect(out).toBe(
-      '- [ ] Task #work ⏰ 09:00 ⏬ 🔁 every week ➕ 2026-07-05 🛫 2026-07-10 ⏳ 2026-07-15 📅 2026-07-20 ❌ 2026-07-21 ✅ 2026-07-22',
+      '- [ ] Task #work ⏰ 09:00 ⏬ 🔁 every week ➕ 2026-07-05 🛫 2026-07-10 📅 2026-07-20 ❌ 2026-07-21 ✅ 2026-07-22',
     );
   });
 

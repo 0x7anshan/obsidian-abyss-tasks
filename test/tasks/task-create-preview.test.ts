@@ -312,19 +312,18 @@ describe('retained canonical create preview', () => {
     });
   });
 
-  it('reads every source planning role separately from the final initial fields', async () => {
+  it('reads source planning separately from cleared initial fields', async () => {
     const { service, repositoryWrites, readCanonicalRoot } = await harness();
     const session = await service.planCreate({ type: 'configured-default' });
     const input = {
       markdownBody: 'Call 🛫 2026-10-13 ⏳ 2026-10-14 📅 2026-10-15 ⏰ 14:00 ⏱️ 1h',
-      initial: { scheduled: { type: 'clear' as const }, start: { type: 'clear' as const } },
+      initial: { start: { type: 'clear' as const } },
     };
     expect(session.preview(input)).toEqual({
       type: 'valid',
       inbox: { member: false },
       sourcePlanning: {
         start: '2026-10-13',
-        scheduled: '2026-10-14',
         due: '2026-10-15',
         time: '14:00',
       },
@@ -474,14 +473,13 @@ describe('retained canonical create preview', () => {
             expect(result.type).toBe('ok');
             if (preview.type !== 'valid') throw new Error('expected canonical preview');
             const root = readCanonicalRoot(expectDefined(repositoryWrites[0]));
-            const { due, scheduled, start, time, duration } = root.planning;
+            const { due, start, time, duration } = root.planning;
             expect(preview.metadata).toEqual({
               markdownTitle: root.markdownTitle,
               tags: root.tags,
               priority: root.priority,
               planning: {
                 ...(due === undefined ? {} : { due }),
-                ...(scheduled === undefined ? {} : { scheduled }),
                 ...(start === undefined ? {} : { start }),
                 ...(time === undefined ? {} : { time }),
                 ...(duration === undefined ? {} : { duration }),

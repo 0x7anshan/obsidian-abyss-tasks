@@ -1,4 +1,11 @@
-import { daysBetweenLocalDates, localDate, type LocalDate, type TaskSnapshot } from '../tasks';
+import {
+  daysBetweenLocalDates,
+  effectiveTaskPlanning,
+  localDate,
+  taskDatesLocked,
+  type LocalDate,
+  type TaskSnapshot,
+} from '../tasks';
 import {
   calendarOccurrenceForRender,
   calendarShiftPlanning,
@@ -362,19 +369,13 @@ function spanBoundaryRange(
   binding: SpanInteractionBinding,
   target: InteractiveSpanBoundaryTarget,
 ): SpanBoundaryRange | undefined {
-  const planning = binding.task.planning;
+  const planning = effectiveTaskPlanning(binding.task.status, binding.task.planning);
   const actualStart = firstDefinedDate(
     planning.start,
-    planning.scheduled,
     planning.due,
     parsedDate(binding.segmentStart),
   );
-  const actualDue = firstDefinedDate(
-    planning.due,
-    planning.scheduled,
-    planning.start,
-    parsedDate(binding.segmentEnd),
-  );
+  const actualDue = firstDefinedDate(planning.due, planning.start, parsedDate(binding.segmentEnd));
   if (actualStart == null || actualDue == null) return undefined;
   const from = target.boundary === 'start' ? target.date : actualStart;
   const to = target.boundary === 'start' ? actualDue : target.date;
@@ -385,6 +386,7 @@ function movePreviewPlanning(
   task: TaskSnapshot,
   days: number,
 ): { planning: TaskSnapshot['planning']; from: LocalDate; to: LocalDate } | undefined {
+  if (taskDatesLocked(task)) return undefined;
   const occurrence = calendarOccurrenceForRender(task);
   if (occurrence.kind === 'forecast') return undefined;
   const occupied = occurrence.occupied;
@@ -501,7 +503,7 @@ class SpanDragSession {
   }
 
   private resolveMove(column: MeasuredSpanColumn): Readonly<SpanMoveTarget> | undefined {
-    if (this.grabbedDate == null) return undefined;
+    if (this.grabbedDate == null || taskDatesLocked(this.binding.task)) return undefined;
     const { task } = this.binding;
     return resolveSpanMoveTarget(
       {
@@ -517,9 +519,10 @@ class SpanDragSession {
     column: MeasuredSpanColumn,
     pointer: PointerEvent,
   ): Readonly<InteractiveSpanBoundaryTarget> | undefined {
-    const { planning } = this.binding.task;
-    const start = planning.start ?? planning.scheduled ?? planning.due;
-    const due = planning.due ?? planning.scheduled ?? planning.start;
+    if (taskDatesLocked(this.binding.task)) return undefined;
+    const planning = effectiveTaskPlanning(this.binding.task.status, this.binding.task.planning);
+    const start = planning.start ?? planning.due;
+    const due = planning.due ?? planning.start;
     if (start == null || due == null) return undefined;
     const target = resolveBoundaryTarget(
       { boundary: this.kind === 'start' ? 'start' : 'due', start, due },

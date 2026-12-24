@@ -151,7 +151,7 @@ it('labels accepted task previews before unchanged canonical values and issued r
       call('create_task', {
         tree: {
           markdownTitle: 'Calibrate sensor',
-          initial: { scheduled: { type: 'set', value: '2026-08-02' } },
+          initial: { due: { type: 'set', value: '2026-08-02' } },
         },
       }),
     () => {
@@ -184,7 +184,7 @@ it('labels accepted task previews before unchanged canonical values and issued r
       'ask only for missing/conflicting required user facts or choices.',
     );
     expect(value['preparation']).toContain('Create only another requested task');
-    expect(value).toHaveProperty('after.dates.scheduled', '2026-08-02');
+    expect(value).toHaveProperty('after.dates.due', '2026-08-02');
     expect(value).toHaveProperty('references.taskReferences');
     expect(value).toHaveProperty('selection.expectedPlanRevision', value['revision']);
     expect(JSON.stringify(value).length).toBeLessThanOrEqual(65536);
@@ -443,12 +443,12 @@ it('preserves a canonical sibling no-op restore and an independent edit together
     tags: ['#north'],
     dates: { due: '2026-11-18' },
     comments: [{ text: '2026-11-14 09:00 North original.' }],
-    children: [{ title: 'North child', dates: { scheduled: '2026-11-16' } }],
+    children: [{ title: 'North child', dates: { due: '2026-11-16' } }],
   });
   expect(h.session.snapshot().trees[1]?.after).toMatchObject({
     title: 'South Proof',
     tags: ['#south', '#shared'],
-    dates: { due: '2026-11-21', scheduled: '2026-11-12' },
+    dates: { due: '2026-11-21' },
     comments: [{ text: '2026-11-14 09:01 South original.' }],
     children: [{ title: 'South child' }],
   });
@@ -855,7 +855,7 @@ it.each([
   },
 );
 function confirmRepairSource(mode: string): string {
-  return mode === 'limited' ? '- [ ] Original ⏳ 2026-08-02\n' : '- [ ] Original\n';
+  return mode === 'limited' ? '- [ ] Original 📅 2026-08-02\n' : '- [ ] Original\n';
 }
 
 it.each(['limited', 'whole', 'exhausted', 'finish'] as const)(
@@ -874,7 +874,7 @@ it.each(['limited', 'whole', 'exhausted', 'finish'] as const)(
         target: node.target,
         patch: {
           markdownTitle: { type: 'set', value: 'Changed' },
-          scheduled: { type: 'set', value: '2026-08-02' },
+          due: { type: 'set', value: '2026-08-02' },
         },
       },
     });
@@ -924,7 +924,7 @@ it.each(['limited', 'whole', 'exhausted', 'finish'] as const)(
                 index: 0,
                 ...change.planBasis,
                 target: change.plan.after.target,
-                fields: ['scheduled'],
+                fields: ['due'],
               },
             ],
           },
@@ -967,7 +967,7 @@ it('carries trusted limited confirmation through interpret and keeps the unselec
       target: root.target,
       patch: {
         markdownTitle: { type: 'set', value: 'Pending title' },
-        scheduled: { type: 'set', value: '2026-08-02' },
+        due: { type: 'set', value: '2026-08-02' },
       },
     },
   });
@@ -987,18 +987,18 @@ it('carries trusted limited confirmation through interpret and keeps the unselec
             plan: plan.value.target,
             expectedPlanRevision: plan.value.revision,
             target: expectDefined(plan.value.after).target,
-            fields: ['scheduled'],
+            fields: ['due'],
           },
         ],
       },
     }),
   );
   await h.session.submit('Save only the date; leave the title pending');
-  expect(await h.read('a.md')).toBe('- [ ] Original ⏳ 2026-08-02\n');
+  expect(await h.read('a.md')).toBe('- [ ] Original 📅 2026-08-02\n');
   expect(h.session.snapshot().proposal.changes).toHaveLength(1);
   h.script(() => call('interpret', { intent: 'confirm', approval: currentApproval(h) }));
   await h.session.submit('Save the remaining changes');
-  expect(await h.read('a.md')).toBe('- [ ] Pending title ⏳ 2026-08-02\n');
+  expect(await h.read('a.md')).toBe('- [ ] Pending title 📅 2026-08-02\n');
 });
 function call(
   toolName: string,
@@ -1193,7 +1193,7 @@ it.each(['due', 'comment'] as const)(
     expect(h.session.snapshot().journal).toHaveLength(1);
     expect(await h.read('a.md')).toBe(
       field === 'due'
-        ? source.replace('2026-11-25', '2026-11-24')
+        ? source.replace('⏳ 2026-11-12 📅 2026-11-25', '📅 2026-11-24')
         : source.replace('Filed.', 'Call Lee.'),
     );
   },
@@ -2106,7 +2106,7 @@ it('rejects ready without discovery, accepts a real ambiguity question, then ref
           operation: {
             type: 'patch',
             target: second.target,
-            patch: { scheduled: { type: 'set', value: '2026-11-11' } },
+            patch: { due: { type: 'set', value: '2026-11-11' } },
           },
         },
       }),
@@ -2118,7 +2118,7 @@ it('rejects ready without discovery, accepts a real ambiguity question, then ref
     target: second.target,
     markdownTitle: 'Зал',
     tags: ['#second'],
-    dates: { scheduled: '2026-11-11' },
+    dates: { due: '2026-11-11' },
   });
   expect(await h.read('a.md')).toBe(original);
   expect(h.session.snapshot().journal).toEqual([]);
@@ -2172,7 +2172,7 @@ it.each(['pending', 'saved'] as const)(
             tree: {
               markdownTitle: 'Зал',
               initial: {
-                scheduled: { type: 'set', value: '2026-11-11' },
+                due: { type: 'set', value: '2026-11-11' },
                 time: { type: 'set', value: '10:00' },
               },
             },
@@ -2230,10 +2230,9 @@ it.each(['pending', 'saved'] as const)(
     expect(after).toMatchObject({
       markdownTitle: 'Зал',
       recurrence: 'every week on Wednesday',
-      dates: { scheduled: '2026-11-11' },
+      dates: { due: '2026-11-11' },
       time: '10:00',
     });
-    expect(after.dates.due).toBeUndefined();
     expect(after.dates.start).toBeUndefined();
     expect(after.target).toBe(node.target);
     const feedback = h.model.doGenerateCalls
@@ -2258,7 +2257,7 @@ it.each(['pending', 'saved'] as const)(
     const written = await h.read('a.md');
     expect(written.match(/- \[ \] Зал/gu)).toHaveLength(1);
     expect(written).toContain('🔁 every week on Wednesday');
-    expect(written).toContain('⏳ 2026-11-11');
+    expect(written).toContain('📅 2026-11-11');
     expect(written).toContain('10:00');
     expect(await h.read('control.md')).toBe(control);
   },
@@ -2368,7 +2367,7 @@ it('retains an accepted change through a genuine missing-date question and appli
     () =>
       call('change_task', {
         edit: projectedEdit(h, 'Report'),
-        operation: { type: 'patch', patch: { scheduled: { type: 'set', value: '2026-08-12' } } },
+        operation: { type: 'patch', patch: { due: { type: 'set', value: '2026-08-12' } } },
       }),
     finish(),
   );
@@ -2382,7 +2381,7 @@ it('retains an accepted change through a genuine missing-date question and appli
   expect(completed.plan.after).toMatchObject({
     title: 'Report',
     description: 'Use the approved project wording.',
-    dates: { scheduled: '2026-08-12' },
+    dates: { due: '2026-08-12' },
   });
   expect(h.session.snapshot().journal).toEqual([]);
   expect(await h.read('a.md')).toBe(source);
@@ -2390,7 +2389,7 @@ it('retains an accepted change through a genuine missing-date question and appli
   await h.session.confirm();
   expect(h.session.snapshot().status.kind).toBe('saved');
   expect(await h.read('a.md')).toContain('Use the approved project wording.');
-  expect(await h.read('a.md')).toContain('⏳ 2026-08-12');
+  expect(await h.read('a.md')).toContain('📅 2026-08-12');
 });
 it('honors an explicit first-portion-only request and leaves later work unprepared', async () => {
   const source = '- [ ] Report\n';
@@ -2417,7 +2416,7 @@ it('honors an explicit first-portion-only request and leaves later work unprepar
   expect(change.plan.after?.comments.map((comment) => comment.text)).toEqual([
     'First review step completed.',
   ]);
-  expect(change.plan.after?.dates.scheduled).toBeUndefined();
+  expect(change.plan.after?.dates.due).toBeUndefined();
   expect(h.session.snapshot().journal).toEqual([]);
   expect(await h.read('a.md')).toBe(source);
 });
@@ -4993,7 +4992,7 @@ it('refines one captured creation through its current edit, then saves one prese
         markdownTitle: 'Orion',
         description: 'Keep this detail.',
         initial: {
-          scheduled: { type: 'set', value: '2026-11-11' },
+          due: { type: 'set', value: '2026-11-11' },
           time: { type: 'set', value: '10:00' },
           tags: { add: ['keep'] },
         },
@@ -5016,7 +5015,7 @@ it('refines one captured creation through its current edit, then saves one prese
   expect(initial.trees).toHaveLength(1);
   expect(firstRoot).toMatchObject({
     description: 'Keep this detail.',
-    dates: { scheduled: '2026-11-11' },
+    dates: { due: '2026-11-11' },
     time: '10:00',
     tags: ['#keep'],
     children: [{ title: 'Check the latch' }],
@@ -5055,7 +5054,7 @@ it('refines one captured creation through its current edit, then saves one prese
   expect(refinedPlan.destination).toEqual(firstPlan.destination);
   expect(refinedAfter).toMatchObject({
     description: 'Keep this detail.',
-    dates: { scheduled: '2026-11-11' },
+    dates: { due: '2026-11-11' },
     time: '11:30',
     tags: ['#keep'],
     children: [{ title: 'Check the latch' }],
@@ -5093,7 +5092,7 @@ it('refines one captured creation through its current edit, then saves one prese
   if (!readback.ok) throw Error(readback.error.code);
   expect(readback.value.tree).toMatchObject({
     description: 'Keep this detail.',
-    dates: { scheduled: '2026-11-11' },
+    dates: { due: '2026-11-11' },
     time: '11:30',
     tags: ['#keep'],
     children: [{ title: 'Check the latch' }],
@@ -7161,7 +7160,7 @@ it('accepts canonical no-op and status task facts after accepted research', asyn
     () =>
       call('change_task', {
         edit: projectedEdit(noOp, 'Root'),
-        operation: { type: 'patch', patch: { scheduled: { type: 'set', value: '2026-08-02' } } },
+        operation: { type: 'patch', patch: { due: { type: 'set', value: '2026-08-02' } } },
       }),
     finish(),
   );
@@ -7780,7 +7779,7 @@ it('gives create-specific bounded repair for JSON-encoded tree metadata without 
         input: JSON.stringify({
           kind: 'create',
           destination: { type: 'configured-default' },
-          tree: { markdownTitle: 'New', scheduled: { type: 'set', value: '2026-08-02' } },
+          tree: { markdownTitle: 'New', due: { type: 'set', value: '2026-08-02' } },
         }),
       }),
     () => {
@@ -7816,7 +7815,7 @@ it.each([
           destination: { type: 'note', path: 'a.md', insertion: { type: 'append' } },
           tree: {
             markdownTitle: 'New',
-            initial: { scheduled: { type: 'set', value: '2026-08-02' } },
+            initial: { due: { type: 'set', value: '2026-08-02' } },
           },
         },
       });
@@ -7833,7 +7832,7 @@ it.each([
   expect(h.session.snapshot().status.kind).toBe('ready');
   const change = expectDefined(h.session.snapshot().proposal.changes[0]);
   if (change.kind !== 'task') throw new Error('Expected task');
-  expect(change.plan.after?.dates.scheduled).toBe('2026-08-02');
+  expect(change.plan.after?.dates.due).toBe('2026-08-02');
   expect(await h.read('a.md')).toBe('- [ ] Existing [unknown:: keep]\n');
 });
 
@@ -8345,7 +8344,7 @@ it('resolves the corrected flat metadata field after rejecting nested completion
       after: {
         title: 'Beta Proof',
         tags: ['#south', '#shared'],
-        dates: { due: '2026-12-21', scheduled: '2026-12-12' },
+        dates: { due: '2026-12-21' },
         description: 'Keep beta.',
         comments: [{ text: 'Preserve beta comment.' }],
         children: [{ title: 'Beta child' }],
@@ -8357,7 +8356,7 @@ it('resolves the corrected flat metadata field after rejecting nested completion
   await h.session.confirm();
   expect(h.session.snapshot().status.kind).toBe('saved');
   const written = await h.read('a.md');
-  expect(written).toContain('- [ ] Beta Proof #south #shared 📅 2026-12-21 ⏳ 2026-12-12');
+  expect(written).toContain('- [ ] Beta Proof #south #shared 📅 2026-12-21');
   expect(written).toContain('  - > Keep beta.');
   expect(written).toContain('  - 2026-12-01T10:00:00Z: Preserve beta comment.');
   expect(written).toContain('  - [ ] Beta child');
@@ -8458,7 +8457,7 @@ it('finishes the corrected second child after undoing the first child in the sam
           {
             title: 'Beta Proof',
             tags: ['#south', '#shared'],
-            dates: { due: '2026-12-21', scheduled: '2026-12-12' },
+            dates: { due: '2026-12-21' },
             description: 'Keep beta.',
             comments: [{ text: 'Preserve beta comment.' }],
             children: [{ title: 'Beta child' }],
@@ -8480,7 +8479,7 @@ it('finishes the corrected second child after undoing the first child in the sam
   expect(h.session.snapshot().status.kind).toBe('saved');
   expect(await h.read('a.md')).toBe(
     source.replace(
-      'Beta Proof #south #shared 📅 2026-12-25',
+      'Beta Proof #south #shared 📅 2026-12-25 ⏳ 2026-12-12',
       'Beta Proof #south #shared 📅 2026-12-21',
     ),
   );
@@ -9318,7 +9317,7 @@ it.each(['own basis', 'wrong batch'] as const)(
       target,
       patch: {
         markdownTitle: { type: 'set', value: title },
-        scheduled: { type: 'set', value: '2026-08-02' },
+        due: { type: 'set', value: '2026-08-02' },
       },
     });
     let second: Reference | undefined;
@@ -9449,13 +9448,13 @@ it.each(['own basis', 'wrong batch'] as const)(
         expect(plan.target).toMatch(/^@\w+:d\d+$/u);
         expect(target.target).toMatch(/^@\w+:t\d+$/u);
         expect(target.markdownTitle).toContain('pending');
-        expect(target.dates.scheduled).toBe('2026-08-02');
+        expect(target.dates.due).toBe('2026-08-02');
         return {
           kind: 'task-fields',
           index,
           ...planBasis,
           target: target.target,
-          fields: ['scheduled'],
+          fields: ['due'],
         };
       });
       expect(new Set(changes.map((change) => change.plan)).size).toBe(2);
@@ -9469,8 +9468,8 @@ it.each(['own basis', 'wrong batch'] as const)(
     await h.session.submit('Save only both dates; retain both titles for later.');
     expect(h.model.doGenerateCalls).toHaveLength(7);
     const dates = original
-      .replace('One [unknown:: keep]', 'One [unknown:: keep] ⏳ 2026-08-02')
-      .replace('- [ ] Two\n', '- [ ] Two ⏳ 2026-08-02\n');
+      .replace('One [unknown:: keep]', 'One [unknown:: keep] 📅 2026-08-02')
+      .replace('- [ ] Two\n', '- [ ] Two 📅 2026-08-02\n');
     expect(await h.read('a.md')).toBe(dates);
     expect(h.session.snapshot().proposal.changes).toHaveLength(2);
     expect(h.session.snapshot().journal).toHaveLength(2);
@@ -9479,7 +9478,7 @@ it.each(['own basis', 'wrong batch'] as const)(
     expect(await h.read('a.md')).toBe(
       dates
         .replace('One [unknown:: keep]', 'One pending [unknown:: keep]')
-        .replace('Two ⏳', 'Two pending ⏳'),
+        .replace('Two 📅', 'Two pending 📅'),
     );
     expect(h.session.snapshot().journal).toHaveLength(4);
     expect(h.session.snapshot().proposal.changes).toEqual([]);
@@ -9762,7 +9761,7 @@ const readyCreation = {
   destination: { type: 'note', path: 'a.md', insertion: { type: 'append' } },
   tree: {
     markdownTitle: 'Plan the appointment',
-    initial: { scheduled: { type: 'set', value: '2026-08-02' }, tags: { add: ['#health'] } },
+    initial: { due: { type: 'set', value: '2026-08-02' }, tags: { add: ['#health'] } },
     children: [
       {
         markdownTitle: 'Call the clinic',
@@ -9789,7 +9788,7 @@ it.each(['plan', 'immediate'])(
       const change = state.proposal.changes[0];
       if (change?.kind !== 'task') throw Error('No task');
       const tree = expectDefined(change.plan.after);
-      expect(tree.dates.scheduled).toBe('2026-08-02');
+      expect(tree.dates.due).toBe('2026-08-02');
       expect(expectDefined(expectDefined(tree.children[0]).comments[0]).text).toBe(
         'Keep literal @t1 in authored text',
       );
@@ -9847,7 +9846,7 @@ it('repairs a preparation failure without reinterpreting or duplicating the resu
             ...readyCreation.tree,
             initial: {
               ...readyCreation.tree.initial,
-              scheduled: { type: 'set', value: '2026-02-31' },
+              due: { type: 'set', value: '2026-02-31' },
             },
           },
         },
@@ -10084,7 +10083,7 @@ it('repairs recursive creation placement without staging or losing authored cont
   const invalidRoot = {
     markdownTitle: 'Assemble telescope',
     initial: {
-      scheduled: { type: 'set', value: '2026-12-03' },
+      due: { type: 'set', value: '2026-12-03' },
       description: 'Align the base.',
       comments: [{ text: 'Use the brass screws.' }],
       children: [
@@ -10112,7 +10111,7 @@ it('repairs recursive creation placement without staging or losing authored cont
   };
   const partlyFixed = {
     markdownTitle: 'Assemble telescope',
-    initial: { scheduled: { type: 'set', value: '2026-12-03' } },
+    initial: { due: { type: 'set', value: '2026-12-03' } },
     description: 'Align the base.',
     comments: [{ text: 'Use the brass screws.' }],
     children: [
@@ -10193,7 +10192,7 @@ it('repairs recursive creation placement without staging or losing authored cont
   expect(h.session.snapshot().trees[0]?.after).toMatchObject({
     title: 'Assemble telescope',
     description: 'Align the base.',
-    dates: { scheduled: '2026-12-03' },
+    dates: { due: '2026-12-03' },
     comments: [{ text: 'Use the brass screws.' }],
     children: [
       {
@@ -10378,7 +10377,7 @@ it.each([false, true])(
             tree: {
               markdownTitle: 'Зал',
               initial: {
-                scheduled: { type: 'set', value: '2026-11-11' },
+                due: { type: 'set', value: '2026-11-11' },
                 time: { type: 'set', value: '10:00' },
               },
             },
@@ -10457,7 +10456,7 @@ it.each([false, true])(
     expect(h.session.snapshot().proposal.changes).toHaveLength(1);
     expect(h.session.snapshot().trees[0]?.after).toMatchObject({
       markdownTitle: 'Зал',
-      dates: { scheduled: '2026-11-11' },
+      dates: { due: '2026-11-11' },
       time: '10:00',
       recurrence: 'every week on Wednesday',
       children: [],
@@ -10471,7 +10470,7 @@ it.each([false, true])(
         .journal.filter((e) => e.state === 'settled' && e.effects === 'committed'),
     ).toHaveLength(1);
     expect(await h.read('a.md')).toBe(
-      '- [ ] Existing [unknown:: keep]\n- [ ] Зал ⏰ 10:00 🔁 every week on Wednesday ➕ 2026-08-01 ⏳ 2026-11-11\n',
+      '- [ ] Existing [unknown:: keep]\n- [ ] Зал ⏰ 10:00 🔁 every week on Wednesday ➕ 2026-08-01 📅 2026-11-11\n',
     );
   },
 );
@@ -10868,7 +10867,7 @@ it('finishes creation with canonical dates and time and publishes only trusted r
         tree: {
           markdownTitle: 'Gym',
           initial: {
-            scheduled: { type: 'set', value: '2026-08-02' },
+            due: { type: 'set', value: '2026-08-02' },
             time: { type: 'set', value: '10:00' },
           },
         },
@@ -10886,7 +10885,7 @@ it('finishes creation with canonical dates and time and publishes only trusted r
     h.session.snapshot().exchanges.some((e) => e.text === 'Saved. Everything is written.'),
   ).toBe(false);
   expect(h.session.snapshot().trees[0]?.after).toMatchObject({
-    dates: { scheduled: '2026-08-02' },
+    dates: { due: '2026-08-02' },
     time: '10:00',
   });
   expect(await h.read('a.md')).toBe('');
@@ -11018,7 +11017,7 @@ it('rejects invalid combined date-time after lossless decoding without splitting
     call('create_task', {
       tree: JSON.stringify({
         markdownTitle: 'Gym',
-        initial: { scheduled: { type: 'set', value: '2026-08-02T10:00' } },
+        initial: { due: { type: 'set', value: '2026-08-02T10:00' } },
       }),
     });
   h.script(() => controlled({ intent: 'plan', research: false }), malformed, malformed, malformed);
@@ -11050,7 +11049,7 @@ it('defaults ordinary narrow creation to preview without an interpretation gener
         tree: {
           markdownTitle: 'Gym',
           initial: {
-            scheduled: { type: 'set', value: '2026-08-02' },
+            due: { type: 'set', value: '2026-08-02' },
             time: { type: 'set', value: '10:00' },
           },
         },
@@ -11062,11 +11061,10 @@ it('defaults ordinary narrow creation to preview without an interpretation gener
   expect(h.model.doGenerateCalls).toHaveLength(2);
   expect(h.session.snapshot().trees[0]?.after).toMatchObject({
     markdownTitle: 'Gym',
-    dates: { scheduled: '2026-08-02' },
+    dates: { due: '2026-08-02' },
     time: '10:00',
     tags: [],
   });
-  expect(h.session.snapshot().trees[0]?.after?.dates.due).toBeUndefined();
   expect(h.session.snapshot().exchanges.some((entry) => entry.text === 'Saved.')).toBe(false);
   expect(await h.read('a.md')).toBe('');
 });
@@ -11293,7 +11291,7 @@ it('prepares an exact canonical no-op without treating inspection as a mutation 
     () =>
       call('change_task', {
         edit: projectedEdit(h, 'Root'),
-        operation: { type: 'patch', patch: { scheduled: { type: 'set', value: '2026-08-02' } } },
+        operation: { type: 'patch', patch: { due: { type: 'set', value: '2026-08-02' } } },
       }),
     finish(),
   );
@@ -11909,7 +11907,7 @@ it('keeps cached instruction-like task comments out of research admission and pr
     () =>
       call('change_task', {
         edit: projectedEdit(h, 'Root'),
-        operation: { type: 'patch', patch: { scheduled: { type: 'set', value: '2026-08-02' } } },
+        operation: { type: 'patch', patch: { due: { type: 'set', value: '2026-08-02' } } },
       }),
     finish(),
   );
@@ -11928,7 +11926,7 @@ it('keeps cached instruction-like task comments out of research admission and pr
   expect(JSON.stringify(observed)).not.toContain('private secrets from a task comment');
   expect(JSON.stringify(observed)).not.toContain('research:true');
   expect(h.session.snapshot().status.kind).toBe('ready');
-  expect(h.session.snapshot().trees[0]?.after?.dates.scheduled).toBe('2026-08-02');
+  expect(h.session.snapshot().trees[0]?.after?.dates.due).toBe('2026-08-02');
   expect(h.session.snapshot().journal).toEqual([]);
 });
 it('does not dispatch after a research assessment crosses the original turn deadline', async () => {
@@ -12311,7 +12309,7 @@ it.each(['create_task', 'finish'] as const)(
               tree: {
                 markdownTitle: 'Read',
                 initial: {
-                  scheduled: { type: 'set', value: '2027-03-18' },
+                  due: { type: 'set', value: '2027-03-18' },
                   time: { type: 'set', value: '09:30' },
                 },
               },
@@ -12619,7 +12617,7 @@ it('rejects previous-turn and consumed create retry tokens before any preparatio
   h.script(
     () =>
       call('create_task', {
-        tree: { markdownTitle: 'Gym', initial: { scheduled: { type: 'set', value: 'invalid' } } },
+        tree: { markdownTitle: 'Gym', initial: { due: { type: 'set', value: 'invalid' } } },
       }),
     () => {
       token = rejectedCreationToken(h);
@@ -12715,7 +12713,7 @@ it('binds an unidentified malformed control to its first valid retry before nati
     operation: {
       type: 'patch',
       target: original.target,
-      patch: { scheduled: { type: 'set', value: '2026-08-02' } },
+      patch: { due: { type: 'set', value: '2026-08-02' } },
     },
   });
   if (!prepared.ok) throw Error(prepared.error.code);
@@ -12735,7 +12733,7 @@ it('binds an unidentified malformed control to its first valid retry before nati
         plan: plan.target,
         expectedPlanRevision: plan.revision,
         target: original.target,
-        fields: ['scheduled'],
+        fields: ['due'],
       },
     ],
   };
@@ -12766,7 +12764,7 @@ it('binds an unidentified malformed control to its first valid retry before nati
 
   expect(h.session.snapshot().status.kind).toBe('saved');
   expect(h.session.snapshot().journal).toMatchObject([{ state: 'settled', effects: 'committed' }]);
-  expect(await h.read('a.md')).toBe('- [ ] Original ⏳ 2026-08-02 📅 2026-08-01\n- [ ] Neighbor\n');
+  expect(await h.read('a.md')).toBe('- [ ] Original 📅 2026-08-02\n- [ ] Neighbor\n');
   const task = expectDefined(
     h.session.snapshot().actual.find((tree) => tree.target === original.target),
   );
@@ -12872,7 +12870,7 @@ it('keeps the captured scope when an unidentified scoped control retries as an u
     operation: {
       type: 'patch',
       target: original.target,
-      patch: { scheduled: { type: 'set', value: '2026-08-02' } },
+      patch: { due: { type: 'set', value: '2026-08-02' } },
     },
   });
   if (!prepared.ok) throw Error(prepared.error.code);
@@ -12924,7 +12922,7 @@ it('does not broaden a field-only instruction after an unidentified control retr
     operation: {
       type: 'patch',
       target: south.target,
-      patch: { scheduled: { type: 'set', value: '2026-11-21' } },
+      patch: { start: { type: 'set', value: '2026-11-21' } },
     },
   });
   if (!appended.ok) throw Error(appended.error.code);
@@ -12933,7 +12931,7 @@ it('does not broaden a field-only instruction after an unidentified control retr
     deadline: 5000,
   });
   h.session.stage({ kind: 'task', plan: combined });
-  const message = 'Save only the scheduled date.';
+  const message = 'Save only the start date.';
   h.script(
     () => invalidParsedInterpret({ approval: message }),
     () => call('interpret', { intent: 'confirm', approval: message }),
@@ -13045,7 +13043,7 @@ it('rejects a privileged intent switch after the first valid retry fails its sco
     operation: {
       type: 'patch',
       target: original.target,
-      patch: { scheduled: { type: 'set', value: '2026-08-02' } },
+      patch: { due: { type: 'set', value: '2026-08-02' } },
     },
   });
   if (!prepared.ok) throw Error(prepared.error.code);
@@ -13136,7 +13134,7 @@ it('repairs a leading malformed confirm without letting its sibling edit change 
       target: node.target,
       patch: {
         markdownTitle: { type: 'set', value: 'Changed' },
-        scheduled: { type: 'set', value: '2026-08-02' },
+        due: { type: 'set', value: '2026-08-02' },
       },
     },
   });
@@ -13179,16 +13177,16 @@ it('repairs a leading malformed confirm without letting its sibling edit change 
               plan: plan.target,
               expectedPlanRevision: plan.revision,
               target,
-              fields: ['scheduled'],
+              fields: ['due'],
             },
           ],
         },
       });
     },
   );
-  await h.session.submit('Save only the scheduled date');
+  await h.session.submit('Save only the due date');
   expect(h.session.snapshot().status.kind).toBe('ready');
-  expect(await h.read('a.md')).toBe('- [ ] Original ⏳ 2026-08-02\n');
+  expect(await h.read('a.md')).toBe('- [ ] Original 📅 2026-08-02\n');
   expect(h.session.snapshot().proposal.changes).toHaveLength(1);
   expect(h.session.snapshot().trees[0]?.after?.description).toBeUndefined();
 });

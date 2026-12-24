@@ -1,4 +1,9 @@
-import { clampDurationToDay, type TaskCommand, type TaskSnapshot } from '../tasks';
+import {
+  clampDurationToDay,
+  effectiveTaskDue,
+  type TaskCommand,
+  type TaskSnapshot,
+} from '../tasks';
 import { calendarShiftPlanning } from '../views/calendarOccurrences';
 
 function patchedValue<T>(
@@ -31,7 +36,7 @@ function shiftedWitness(
   const planning = calendarShiftPlanning(task.planning, command.days);
   if (planning === undefined) return command;
   const patch: Extract<TaskCommand, { type: 'patch' }>['patch'] = {};
-  for (const field of ['start', 'scheduled', 'due'] as const) {
+  for (const field of ['start', 'due'] as const) {
     const value = planning[field];
     if (value !== undefined && value !== task.planning[field])
       Object.assign(patch, { [field]: { type: 'set', value } });
@@ -51,7 +56,7 @@ export function calendarEditWitness(task: TaskSnapshot, command: TaskCommand): T
     };
   }
   if (command.type === 'extend-span') {
-    const start = task.planning.start ?? task.planning.scheduled ?? task.planning.due;
+    const start = task.planning.start ?? effectiveTaskDue(task);
     if (start === undefined) return command;
     return {
       type: 'patch',

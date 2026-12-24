@@ -14,14 +14,10 @@ import { parseRecurrenceRule } from './recurrence';
 
 const PREFIX = '- [ ] ';
 
-function metadataRole(kind: string): kind is TaskInputMetadataRole {
-  return (
-    kind === 'due' ||
-    kind === 'scheduled' ||
-    kind === 'start' ||
-    kind === 'time' ||
-    kind === 'recurrence'
-  );
+function metadataRole(kind: string): TaskInputMetadataRole | undefined {
+  if (kind === 'scheduled') return 'due';
+  if (kind === 'due' || kind === 'start' || kind === 'time' || kind === 'recurrence') return kind;
+  return undefined;
 }
 
 function carrierValue(
@@ -54,8 +50,9 @@ export function inspectTaskInput(raw: string): TaskInputInspection {
     }));
   const carriers: TaskInputCarrier[] = [];
   for (const carrier of model.carriers) {
-    const role = carrier.kind === 'malformed-known' ? carrier.malformedKind : carrier.kind;
-    if (role === undefined || !metadataRole(role)) continue;
+    const kind = carrier.kind === 'malformed-known' ? carrier.malformedKind : carrier.kind;
+    const role = kind === undefined ? undefined : metadataRole(kind);
+    if (role === undefined) continue;
     const value = carrierValue(role, carrier.value);
     carriers.push({ role, range: range(carrier), ...(value === undefined ? {} : { value }) });
   }

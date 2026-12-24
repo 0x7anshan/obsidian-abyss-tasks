@@ -87,7 +87,7 @@ describe('sidebar calendar running marker', () => {
 
     new MonthGridView(callbacks()).render(
       container,
-      [trackedItem({ title: 'Running', planning: { scheduled: '2026-07-30', time: '20:00' } })],
+      [trackedItem({ title: 'Running', planning: { due: '2026-07-30', time: '20:00' } })],
       resolvedConfig({ startPosition: '2026-07', firstDayOfWeek: 1 }),
     );
 
@@ -103,7 +103,7 @@ describe('sidebar calendar running marker', () => {
         task({
           title: 'Idle',
           timeEntries: [CLOSED],
-          planning: { scheduled: '2026-07-30', time: '20:00' },
+          planning: { due: '2026-07-30', time: '20:00' },
         }),
       ],
       resolvedConfig({ startPosition: '2026-07', firstDayOfWeek: 1 }),
@@ -120,7 +120,7 @@ describe('sidebar calendar running marker', () => {
       [
         task({
           title: 'Parent',
-          planning: { scheduled: '2026-07-30', time: '20:00' },
+          planning: { due: '2026-07-30', time: '20:00' },
           subtasks: [subtask({ title: 'Child', timeEntries: [RUNNING] })],
         }),
       ],
@@ -174,7 +174,7 @@ describe('sidebar calendar running marker', () => {
     const source = trackedItem({
       title: 'Weekly',
       recurrence: 'every week',
-      planning: { scheduled: '2026-07-02', time: '20:00' },
+      planning: { due: '2026-07-02', time: '20:00' },
     });
     // Projecting the month registers the forecast occurrences the renderer then reads back.
     const projection = projectCalendarOccurrences(

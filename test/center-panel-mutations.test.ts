@@ -567,17 +567,18 @@ describe('CenterPanel.setPriority', () => {
 });
 
 describe('CalendarCommands.rescheduleFromDrag anchor priority', () => {
-  it('moves scheduled date when both scheduled and due are set (scheduled wins)', async () => {
+  it('reschedules the due date and drops a legacy scheduled token', async () => {
     const raw = '- [ ] t ⏳ 2026-07-02 📅 2026-07-10';
     const t = task({
-      planning: { scheduled: '2026-07-02', due: '2026-07-10' },
+      planning: { due: '2026-07-10' },
       source: { filePath: 'f.md', line: 0, originalMarkdown: raw, originalBlock: raw },
     });
     const { panel, app } = await makePanel({ 'f.md': `${raw}\n` }, [t]);
     await calendarCommand(panel, 'rescheduleFromDrag', 'f.md:::0', '2026-07-03');
     const content = await readMd(app, 'f.md');
-    expect(content).toContain('⏳ 2026-07-03');
-    expect(content).toContain('📅 2026-07-10'); // due untouched
+    expect(content).toContain('📅 2026-07-03');
+    expect(content).not.toContain('⏳');
+    expect(content).not.toContain('📅 2026-07-10');
   });
 
   it('moves due date when only due is set', async () => {
@@ -619,41 +620,18 @@ describe('CalendarCommands.extendToSpan', () => {
     expect(content).not.toContain('📅 2026-07-10');
   });
 
-  it('extends a scheduled-only task (Bug A regression: used to silently no-op since it required task.due)', async () => {
+  it('extends a legacy scheduled-only task using the folded due anchor', async () => {
     const raw = '- [ ] t ⏳ 2026-07-10';
     const t = task({
-      planning: { scheduled: '2026-07-10' },
+      planning: { due: '2026-07-10' },
       source: { filePath: 'f.md', line: 0, originalMarkdown: raw, originalBlock: raw },
     });
     const { panel, app } = await makePanel({ 'f.md': `${raw}\n` }, [t]);
     await calendarCommand(panel, 'extendToSpan', t, '2026-07-12');
     const content = await readMd(app, 'f.md');
-    // The original scheduled anchor freezes as start; the new date is written as due (a
-    // due-centric span is always anchored by `due` once created — see bucketTasksForDate).
     expect(content).toContain('🛫 2026-07-10');
     expect(content).toContain('📅 2026-07-12');
-    expect(content).toContain('⏳ 2026-07-10'); // scheduled itself stays untouched
-  });
-
-  it('freezes `scheduled` (not `due`) as the new start for a "deadline" task with distinct scheduled+due, keeping the resulting span non-reversed', async () => {
-    // Interactive-CLI-verified regression: an earlier version of this fix froze `due` as start
-    // here (`task.due ?? task.scheduled`), which — combined with the keyboard handler's own
-    // scheduled-first date computation (Bug B fix) — produced an invalid reversed span (start
-    // AFTER due) for exactly this task shape. `task.scheduled ?? task.due` (matching
-    // bucketTasksForDate's own anchor priority) keeps the frozen start consistent with whichever
-    // date the caller actually computed the new due from.
-    const raw = '- [ ] t ⏳ 2026-07-12 📅 2026-07-17';
-    const t = task({
-      planning: { scheduled: '2026-07-12', due: '2026-07-17' },
-      source: { filePath: 'f.md', line: 0, originalMarkdown: raw, originalBlock: raw },
-    });
-    const { panel, app } = await makePanel({ 'f.md': `${raw}\n` }, [t]);
-    await calendarCommand(panel, 'extendToSpan', t, '2026-07-13');
-    const content = await readMd(app, 'f.md');
-    expect(content).toContain('🛫 2026-07-12');
-    expect(content).toContain('📅 2026-07-13');
-    expect(content).not.toContain('📅 2026-07-17');
-    expect(content).toContain('⏳ 2026-07-12'); // scheduled itself stays untouched
+    expect(content).not.toContain('⏳');
   });
 
   it('re-extending an already-spanning task does not append a second 🛫 token', async () => {
@@ -684,17 +662,18 @@ describe('CalendarCommands.setTimeFromDrag', () => {
     expect(content).toContain('⏰ 14:30');
   });
 
-  it('writes the scheduled date (not due) when the task already has a scheduled date (scheduled wins)', async () => {
+  it('writes the due date for a legacy scheduled-only task', async () => {
     const raw = '- [ ] t ⏳ 2026-07-02';
     const t = task({
-      planning: { scheduled: '2026-07-02' },
+      planning: { due: '2026-07-02' },
       source: { filePath: 'f.md', line: 0, originalMarkdown: raw, originalBlock: raw },
     });
     const { panel, app } = await makePanel({ 'f.md': `${raw}\n` }, [t]);
     await calendarCommand(panel, 'setTimeFromDrag', 'f.md:::0', '2026-07-03', '09:00');
     const content = await readMd(app, 'f.md');
-    expect(content).toContain('⏳ 2026-07-03');
+    expect(content).toContain('📅 2026-07-03');
     expect(content).toContain('⏰ 09:00');
+    expect(content).not.toContain('⏳');
   });
 
   it('replaces an existing time rather than duplicating the emoji', async () => {

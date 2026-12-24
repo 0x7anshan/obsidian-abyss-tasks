@@ -470,7 +470,6 @@ const actionCases: Record<
       duration: 30,
       due: '2026-02-28',
       start: '2026-02-28',
-      scheduled: '2026-02-28',
       description: 'owned',
     },
   }),
@@ -478,7 +477,7 @@ const actionCases: Record<
     action: {
       kind: 'setDate',
       id: 'a',
-      field: field as 'due' | 'scheduled' | 'start',
+      field: field as 'due' | 'start',
       mode: 'set',
       source: { source: 'today' },
     },
@@ -568,7 +567,6 @@ const sourceDays = {
   latestBlockerDue: '2024-04-30',
   task: {
     start: '2024-05-01',
-    scheduled: '2024-05-03',
     due: '2024-05-05',
     created: '2024-05-07',
     completion: '2024-05-09',
@@ -576,7 +574,6 @@ const sourceDays = {
   },
   parent: {
     start: '2024-06-01',
-    scheduled: '2024-06-03',
     due: '2024-06-05',
     created: '2024-06-07',
     completion: '2024-06-09',
@@ -853,13 +850,10 @@ it.each<{
     ],
   },
 ])('waits silently for an applicable date source', ({ source, rows }) => {
-  const w = createRuleWorld(
-    rows.map((row) => ({ ...row, scheduled: '2026-03-03' })),
-    '2026-03-01',
-  );
+  const w = createRuleWorld(rows, '2026-03-01');
   const rule = definition(
     { id: 'check', kind: 'predicate', field: 'title', op: 'equals', value: 'Task' },
-    { id: 'date', kind: 'setDate', field: 'scheduled', mode: 'set', source },
+    { id: 'date', kind: 'setDate', field: 'start', mode: 'set', source },
     { id: 'next', kind: 'addTag', value: '#review' },
   );
   expect(evaluateRule(rule, w, 't')).toMatchObject({
@@ -895,7 +889,7 @@ it.each<{
 ])('explains which date source needs attention ($advice)', ({ source, rows, advice }) => {
   const rule = definition(
     { id: 'check', kind: 'predicate', field: 'title', op: 'equals', value: 'Task' },
-    { id: 'date', kind: 'setDate', field: 'scheduled', mode: 'set', source },
+    { id: 'date', kind: 'setDate', field: 'start', mode: 'set', source },
   );
   expect(validateRule(rule)).toEqual([]);
   expect(evaluateRule(rule, createRuleWorld(rows, '2026-03-01'), 't')).toMatchObject({

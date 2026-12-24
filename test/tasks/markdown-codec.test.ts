@@ -403,7 +403,7 @@ describe('TaskMarkdownCodec', () => {
       ).toEqual({
         type: 'changed',
         content:
-          '- [x] [[Exact title]] #alpha/sub 🔺 🛫 2026-07-20 ⏳ 2026-07-01 📅 2026-07-22 ⏰ 13:15 ⏱️ 1h45m 🆔 keep-id ^keep-block',
+          '- [x] [[Exact title]] #alpha/sub 🔺 🛫 2026-07-20 📅 2026-07-22 ⏰ 13:15 ⏱️ 1h45m 🆔 keep-id ^keep-block',
       });
     });
 
@@ -438,7 +438,7 @@ describe('TaskMarkdownCodec', () => {
       expect(applyTaskCommand(codec, source, { type: 'move-to-all-day', ref, days: -2 })).toEqual({
         type: 'changed',
         content:
-          '- [/] [[Exact title]] #alpha/sub 🔺 🛫 2026-07-16 ⏳ 2026-07-01 📅 2026-07-18 🆔 keep-id ^keep-block',
+          '- [/] [[Exact title]] #alpha/sub 🔺 🛫 2026-07-16 📅 2026-07-18 🆔 keep-id ^keep-block',
       });
     });
 
@@ -447,7 +447,7 @@ describe('TaskMarkdownCodec', () => {
 
       expect(applyTaskCommand(codec, source, { type: 'move-to-all-day', ref, days: 3 })).toEqual({
         type: 'changed',
-        content: '- [ ] Planned ⏳ 2026-07-23 📅 2026-07-30',
+        content: '- [ ] Planned 📅 2026-08-02',
       });
     });
 
@@ -1579,7 +1579,6 @@ describe('TaskMarkdownCodec', () => {
     expect(parsed.planning).toEqual({
       created: '2026-07-01',
       start: '2026-07-02',
-      scheduled: '2026-07-03',
       due: '2026-07-04',
       cancelled: '2026-07-05',
       completion: '2026-07-06',

@@ -99,7 +99,6 @@ describe('isListViewOptionsCustomized', () => {
     { scale: 'week' },
     { descriptionLines: 2 },
     { showMetadata: false },
-    { showScheduled: false },
     { showUnscheduled: false },
   ])('detects a changed Timeline option: %j', (patch) => {
     expect(

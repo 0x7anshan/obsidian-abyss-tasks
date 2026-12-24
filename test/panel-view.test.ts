@@ -216,6 +216,74 @@ describe('PanelView centre composition', () => {
       application.index.destroy();
     }
   });
+
+  it('hides and restores rail modes from the rail context menu and saves the preference', async () => {
+    const app = await createAppWithFiles({ 'tasks.md': '- [ ] Root\n' });
+    const settings = structuredClone(DEFAULT_SETTINGS);
+    const application = configuredTaskApplication(app, settings, { authority: true });
+    await application.index.initialize();
+    const onSaveSettings = vi.fn(async (): Promise<void> => {});
+    const leaf = new (WorkspaceLeaf as unknown as { new (app: App): WorkspaceLeaf })(app);
+    const view = new PanelView(
+      leaf,
+      settings,
+      makeTagManager(app, settings),
+      application.index,
+      application.tasks,
+      application.statusRegistry,
+      onSaveSettings,
+    );
+    await view.onOpen();
+    try {
+      const rail = expectDefined(view.contentEl.querySelector<HTMLElement>('.abyss-rail'));
+      const show = vi.spyOn(Menu.prototype, 'showAtMouseEvent').mockImplementation(function (
+        this: Menu,
+      ) {
+        return this;
+      });
+      const openMenu = (): Menu => {
+        const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+        expectDefined(
+          rail.querySelector<HTMLButtonElement>('.abyss-rail-top .abyss-rail-btn'),
+        ).dispatchEvent(event);
+        expect(event.defaultPrevented).toBe(true);
+        return expectDefined(show.mock.instances[show.mock.instances.length - 1]) as Menu;
+      };
+      const clickMenuItem = (menu: Menu, title: string): void => {
+        const items = (
+          menu as unknown as {
+            menuItems__: ReadonlyArray<{
+              readonly title__: string;
+              readonly onClick__: (() => void) | null;
+            }>;
+          }
+        ).menuItems__;
+        expectDefined(items.find((item) => item.title__ === title)?.onClick__)();
+      };
+
+      clickMenuItem(openMenu(), 'Calendar');
+      expect(settings.hiddenRailModes).toEqual(['calendar']);
+      expect(rail.querySelector('[aria-label="Calendar"]')).toBeNull();
+      expect(onSaveSettings).toHaveBeenCalledOnce();
+
+      const second = openMenu();
+      const calendar = (
+        second as unknown as {
+          menuItems__: ReadonlyArray<{ title__: string; checked: boolean | null }>;
+        }
+      ).menuItems__.find((item) => item.title__ === 'Calendar');
+      expect(calendar?.checked).toBe(false);
+      clickMenuItem(second, 'Calendar');
+      expect(settings.hiddenRailModes).toEqual([]);
+      expect(rail.querySelector('[aria-label="Calendar"]')).not.toBeNull();
+      expect(onSaveSettings).toHaveBeenCalledTimes(2);
+      await flushMicrotasks();
+    } finally {
+      await view.onClose();
+      view.containerEl.remove();
+      application.index.destroy();
+    }
+  });
 });
 
 describe('PanelView dependency command convergence', () => {
@@ -1745,6 +1813,36 @@ describe('PanelView accepted left destinations', () => {
       outside.remove();
     },
   );
+});
+
+describe('PanelView docked details collapse', () => {
+  it('collapses on a click outside the details column and reveals on a new selection', async () => {
+    const panel = await openRemovalPanel();
+    try {
+      panel.select('First');
+      const right = sidebarInspector(panel);
+      const center = expectDefined(
+        panel.view.contentEl.querySelector<HTMLElement>('.abyss-center'),
+      );
+      const click = (target: Element): void => {
+        const init: MouseEventInit = { bubbles: true, button: 0, clientX: 4, clientY: 4 };
+        target.dispatchEvent(new MouseEvent('pointerdown', init));
+        target.dispatchEvent(new MouseEvent('click', init));
+      };
+      expect(right.classList.contains('is-details-collapsed')).toBe(false);
+
+      click(right);
+      expect(right.classList.contains('is-details-collapsed')).toBe(false);
+
+      click(center);
+      expect(right.classList.contains('is-details-collapsed')).toBe(true);
+
+      click(panel.card('Second'));
+      expect(right.classList.contains('is-details-collapsed')).toBe(false);
+    } finally {
+      await panel.close();
+    }
+  });
 });
 
 describe('PanelView', () => {

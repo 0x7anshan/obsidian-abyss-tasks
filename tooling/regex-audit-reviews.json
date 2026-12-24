@@ -162,7 +162,7 @@
       "raw": "  const canonicalInterval = /^(?:(\\d+) )?(year|years) (.+) on (.+)$/u.exec(body);",
       "unproven": false
     },
-    "sourceHash": "16a794efdac2bd03066d334a4193f7f5f488b9622c76cf81c649a479e5121643",
+    "sourceHash": "124d8a72561e0f9f0343dd23bff72074802f26c3ceacbad43764295513a7099f",
     "guards": {
       "test/regex-audit.test.ts": "444d5f8576f2cb61692ad9135c209b7a428bd6248402fac4d74fceaeeaa89afe",
       "tooling/regex-audit-process.mjs": "8e741dff6bb995e4c08f299902acaeba4990c7a09e8413cbba89e5e14f8da5d3"
@@ -211,7 +211,7 @@
       "raw": "  const namedMonths = /^(.+) on (.+)$/u.exec(body);",
       "unproven": false
     },
-    "sourceHash": "16a794efdac2bd03066d334a4193f7f5f488b9622c76cf81c649a479e5121643",
+    "sourceHash": "124d8a72561e0f9f0343dd23bff72074802f26c3ceacbad43764295513a7099f",
     "guards": {
       "test/regex-audit.test.ts": "444d5f8576f2cb61692ad9135c209b7a428bd6248402fac4d74fceaeeaa89afe",
       "tooling/regex-audit-process.mjs": "8e741dff6bb995e4c08f299902acaeba4990c7a09e8413cbba89e5e14f8da5d3"
@@ -299,9 +299,9 @@
   {
     "finding": {
       "file": "src/tasks/domain/taskLineSourceModel.ts",
-      "line": 112,
+      "line": 111,
       "column": 34,
-      "endLine": 112,
+      "endLine": 111,
       "endColumn": 77,
       "ruleId": "regexp/no-super-linear-backtracking",
       "messageId": "trade",
@@ -309,7 +309,7 @@
       "raw": "const DEPENDS_ON_RE = new RegExp(`⛔\\\\uFE0F? *(${TASK_ID_SEQUENCE})(?=$|\\\\s)`, 'uy');",
       "unproven": false
     },
-    "sourceHash": "bbc7729884cfb5e88263647e0f2d6c5718e23aaf4493bf2bb5f07a838095c798",
+    "sourceHash": "4f9a73547e45c10701578477b000478bee775acf3911cc0fdfd9d8a27017359d",
     "guards": {
       "test/regex-audit.test.ts": "444d5f8576f2cb61692ad9135c209b7a428bd6248402fac4d74fceaeeaa89afe",
       "src/tasks/domain/taskLineAtomicRanges.ts": "2c1b42c281344db4c06d004cbcd5f5f65aa43aae27b09e86d88018b12735b41c",
@@ -350,9 +350,9 @@
   {
     "finding": {
       "file": "src/tasks/infrastructure/markdown/TaskMarkdownCodec.ts",
-      "line": 272,
+      "line": 269,
       "column": 20,
-      "endLine": 272,
+      "endLine": 269,
       "endColumn": 48,
       "ruleId": "redos/no-vulnerable",
       "messageId": "",
@@ -360,10 +360,10 @@
       "raw": "const MD_LINK_RE = /\\[([^[\\]]+)\\]\\(([^)]+)\\)/gu;",
       "unproven": false
     },
-    "sourceHash": "f56d9e6c08771b5012d8a62daf2795ace394c18d4da3dcf2af44ca649a5e6faf",
+    "sourceHash": "1e736a838c5a8d6ab6f82b40eb81f7b1548e40ffe7be91f07597c3161e91edfa",
     "guards": {
       "test/regex-audit.test.ts": "444d5f8576f2cb61692ad9135c209b7a428bd6248402fac4d74fceaeeaa89afe",
-      "src/tasks/domain/taskLineSourceModel.ts": "bbc7729884cfb5e88263647e0f2d6c5718e23aaf4493bf2bb5f07a838095c798",
+      "src/tasks/domain/taskLineSourceModel.ts": "4f9a73547e45c10701578477b000478bee775acf3911cc0fdfd9d8a27017359d",
       "src/markdown/links.ts": "ccc66cd02760e1628ef3a0250064c1f70aa815cfbda7fac995c9fa53f3757ab3",
       "tooling/regex-audit-process.mjs": "8e741dff6bb995e4c08f299902acaeba4990c7a09e8413cbba89e5e14f8da5d3"
     },

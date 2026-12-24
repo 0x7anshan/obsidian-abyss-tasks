@@ -1,9 +1,12 @@
 import {
   daysBetweenLocalDates,
+  effectiveTaskDue,
+  effectiveTaskPlanning,
   expandRecurrenceReferences,
   localDate,
   parseRecurrenceRule,
   shiftLocalDate,
+  taskDatesLocked,
   taskOccupiedDates,
   type CalendarProjectionSources,
   type CalendarTaskSource,
@@ -79,7 +82,7 @@ interface ForecastCacheEntry {
 const MAX_PROJECTION_CACHE_ENTRIES = 256;
 const projectionCache = new Map<string, ForecastCacheEntry>();
 const occurrenceBySnapshot = new WeakMap<TaskSnapshot, CalendarOccurrence>();
-const SHIFTED_DATE_FIELDS = ['start', 'scheduled', 'due'] as const;
+const SHIFTED_DATE_FIELDS = ['start', 'due'] as const;
 type TaskCommand = Parameters<TaskApplicationApi['execute']>[0];
 type TaskPatch = Extract<
   TaskCommand,
@@ -88,10 +91,9 @@ type TaskPatch = Extract<
 
 function recurrenceReference(
   planning: TaskPlanning,
-  policy: RecurrencePolicy,
+  _policy: RecurrencePolicy,
 ): LocalDate | undefined {
-  if (policy.removeScheduledDate) return planning.due ?? planning.start ?? planning.scheduled;
-  return planning.due ?? planning.scheduled ?? planning.start;
+  return planning.due ?? planning.start;
 }
 
 function targetPath(target: TaskNodeRef): readonly number[] {
@@ -143,15 +145,13 @@ function hydratePlanning(
   planning: TaskPlanning,
   entry: ForecastCacheEntry,
   template: ForecastTemplate,
-  policy: RecurrencePolicy,
+  _policy: RecurrencePolicy,
 ): TaskPlanning | undefined {
   const shifted: {
     start?: LocalDate;
-    scheduled?: LocalDate;
     due?: LocalDate;
   } = {};
   for (const field of SHIFTED_DATE_FIELDS) {
-    if (field === 'scheduled' && policy.removeScheduledDate) continue;
     const value = planning[field];
     if (value === undefined) continue;
     const next = template.shiftedDates[entry.originalDates.indexOf(value)];
@@ -166,7 +166,7 @@ function hydratePlanning(
 }
 
 function intersectsVisible(planning: TaskPlanning, visible: DateRange): boolean {
-  const pointIntersects = [planning.start, planning.scheduled, planning.due].some(
+  const pointIntersects = [planning.start, planning.due].some(
     (date) => date !== undefined && date >= visible.from && date <= visible.to,
   );
   if (
@@ -267,9 +267,9 @@ function forecastExpansionRequest(
   const originalDates = Object.freeze(
     [
       ...new Set(
-        SHIFTED_DATE_FIELDS.filter((field) => field !== 'scheduled' || !policy.removeScheduledDate)
-          .map((field) => node.planning[field])
-          .filter((date): date is LocalDate => date !== undefined),
+        SHIFTED_DATE_FIELDS.map((field) => node.planning[field]).filter(
+          (date): date is LocalDate => date !== undefined,
+        ),
       ),
     ].sort((left, right) => left.localeCompare(right)),
   );
@@ -294,7 +294,7 @@ function materializedOccurrences(
   source: CalendarTaskSource,
   visible: DateRange,
   policy: RecurrencePolicy,
-  effectivePlanning = source.node.planning,
+  effectivePlanning = effectiveTaskPlanning(source.node.status, source.node.planning),
 ): readonly CalendarOccurrence[] {
   const planning = Object.freeze({ ...effectivePlanning });
   const occupied = taskOccupiedDates(planning);
@@ -310,7 +310,7 @@ function materializedOccurrences(
       Object.freeze({
         ...common,
         occupied,
-        key: `${semanticSourceKey(source)}:${recurrenceReference(planning, policy)}`,
+        key: `${semanticSourceKey(source)}:${recurrenceReference(source.node.planning, policy)}`,
       }),
     ];
   }
@@ -330,8 +330,7 @@ function occurrenceDate(occurrence: CalendarOccurrence): LocalDate {
     return occurrence.occupied.kind === 'point'
       ? occurrence.occupied.date
       : occurrence.occupied.start;
-  const planned =
-    occurrence.planning.start ?? occurrence.planning.scheduled ?? occurrence.planning.due;
+  const planned = occurrence.planning.start ?? occurrence.planning.due;
   if (planned !== undefined) return planned;
   return occurrence.referenceDate;
 }
@@ -557,9 +556,7 @@ function occupiedForUnprojectedTask(
   const dates = taskOccupiedDates(planning);
   if (dates.kind === 'interval') return dates;
   // Unregistered callers have no displayed-point authority: retain the legacy scheduling anchor.
-  let role: TaskDateRole = 'start';
-  if (planning.due !== undefined) role = 'due';
-  if (planning.scheduled !== undefined) role = 'scheduled';
+  const role: TaskDateRole = planning.due !== undefined ? 'due' : 'start';
   const date = planning[role];
   return {
     kind: 'point',
@@ -571,7 +568,8 @@ function occupiedForUnprojectedTask(
 export function calendarOccurrenceForRender(task: TaskSnapshot): CalendarOccurrence {
   const projected = occurrenceBySnapshot.get(task);
   if (projected !== undefined) return projected;
-  const reference = task.planning.due ?? task.planning.scheduled ?? task.planning.start;
+  const planning = effectiveTaskPlanning(task.status, task.planning);
+  const reference = task.planning.due ?? task.planning.start;
   const source: CalendarTaskSource = {
     root: task,
     node: task,
@@ -579,10 +577,10 @@ export function calendarOccurrenceForRender(task: TaskSnapshot): CalendarOccurre
   };
   return {
     kind: 'materialized',
-    occupied: occupiedForUnprojectedTask(task.planning),
+    occupied: occupiedForUnprojectedTask(planning),
     key: `${semanticSourceKey(source)}:${reference ?? 'undated'}`,
     source,
-    planning: task.planning,
+    planning,
     recurring: task.recurrence !== undefined,
   };
 }
@@ -614,6 +612,7 @@ export function calendarPointPatchCommand(
   date: LocalDate,
   time?: FieldUpdate<LocalTime>,
 ): TaskCommand | undefined {
+  if (taskDatesLocked(task)) return undefined;
   const occurrence = calendarOccurrenceForRender(task);
   if (
     occurrence.kind !== 'materialized' ||
@@ -644,6 +643,7 @@ export function calendarSpanBoundaryCommand(
   boundary: 'start' | 'due' | 'create-span',
   date: LocalDate,
 ): TaskCommand | undefined {
+  if (taskDatesLocked(task)) return undefined;
   const target = calendarMutationTarget(task);
   if (target == null) return undefined;
   if (target.type === 'task') {
@@ -654,7 +654,7 @@ export function calendarSpanBoundaryCommand(
   if (boundary !== 'create-span') {
     return calendarPatchCommand(task, { [boundary]: { type: 'set', value: date } });
   }
-  const start = task.planning.start ?? task.planning.scheduled ?? task.planning.due;
+  const start = task.planning.start ?? effectiveTaskDue(task);
   return start == null
     ? undefined
     : calendarPatchCommand(task, {
@@ -663,9 +663,11 @@ export function calendarSpanBoundaryCommand(
       });
 }
 
-function calendarShiftFields(planning: TaskPlanning): ReadonlyArray<'start' | 'scheduled' | 'due'> {
+function calendarShiftFields(planning: TaskPlanning): ReadonlyArray<'start' | 'due'> {
   if (planning.start != null && planning.due != null) return ['start', 'due'];
-  return [planning.scheduled != null ? 'scheduled' : 'due'];
+  if (planning.due != null) return ['due'];
+  if (planning.start != null) return ['start'];
+  return ['due'];
 }
 
 export function calendarShiftPlanning(
@@ -687,6 +689,7 @@ export function calendarShiftScheduleCommand(
   task: TaskSnapshot,
   days: number,
 ): TaskCommand | undefined {
+  if (taskDatesLocked(task)) return undefined;
   const target = calendarMutationTarget(task);
   if (target == null || !Number.isSafeInteger(days) || days === 0) return undefined;
   const occurrence = calendarOccurrenceForRender(task);
@@ -699,10 +702,11 @@ export function calendarShiftScheduleCommand(
 }
 
 function calendarChildShiftCommand(task: TaskSnapshot, days: number): TaskCommand | undefined {
+  if (taskDatesLocked(task)) return undefined;
   const planning = calendarShiftPlanning(task.planning, days);
   if (planning == null) return undefined;
   const fields = calendarShiftFields(task.planning);
-  const patch: Partial<Record<'start' | 'scheduled' | 'due', NonNullable<TaskPatch['due']>>> = {};
+  const patch: Partial<Record<'start' | 'due', NonNullable<TaskPatch['due']>>> = {};
   for (const field of fields) {
     const value = planning[field];
     if (value != null) patch[field] = { type: 'set', value };

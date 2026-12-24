@@ -54,7 +54,6 @@ describe('blockquote tasks — parseTask', () => {
     );
     expect(t).not.toBeNull();
     expect(t?.due).toBe('2026-07-01');
-    expect(t?.scheduled).toBe('2026-06-22');
     expect(t?.start).toBe('2026-06-20');
     expect(t?.time).toBe('09:30');
     expect(t?.recurrence).toBe('every day');

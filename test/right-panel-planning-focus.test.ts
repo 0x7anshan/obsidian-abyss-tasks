@@ -146,6 +146,20 @@ function holdNextWrite(h: InspectorHarness, { outcome, dropSaveFocus }: HeldWrit
   };
 }
 
+describe('completed task planning', () => {
+  it('shows the completion date as due and locks date gestures', async () => {
+    const h = await hosted('- [x] Current 🛫 2026-09-07 📅 2026-09-06 ✅ 2026-09-05\n');
+
+    expect(dateChip(h).textContent).toBe('📅 5 Sep');
+    expect(dateChip(h).getAttribute('aria-disabled')).toBe('true');
+    expect(h.el.querySelector('.abyss-chip-start')).toBeNull();
+    expect(h.el.querySelector('.abyss-chip-add-date')).toBeNull();
+
+    activate(dateChip(h));
+    expect(h.el.querySelector('.abyss-date-popover')).toBeNull();
+  });
+});
+
 describe('iOS inspector pickers', () => {
   const initialPlatform = Platform.isIosApp;
   const pickerDescriptor = Object.getOwnPropertyDescriptor(
@@ -306,7 +320,7 @@ describe('iOS inspector pickers', () => {
     await flushMicrotasks();
     activate(control(h, '[aria-label="Clear date"]'));
     await flushMicrotasks();
-    expect(await h.read()).toBe('- [ ] Current ⏳ 2026-11-22\n');
+    expect(await h.read()).toBe('- [ ] Current\n');
   });
 
   it('applies a child row’s suggested date to its due field after its parent refreshes', async () => {
@@ -322,7 +336,6 @@ describe('iOS inspector pickers', () => {
     activate(control(h, '[aria-label="Apply date"]'));
     await flushMicrotasks();
     expect(h.node('Child').node.planning.due).toBe('2026-11-22');
-    expect(h.node('Child').node.planning.scheduled).toBe('2026-11-22');
     expect(h.node('Current').node.planning.due).toBeUndefined();
   });
 
@@ -399,7 +412,6 @@ describe('inspector planning focus continuity', () => {
   it.each([
     ['due', '📅'],
     ['start', '🛫'],
-    ['scheduled', '⏳'],
   ] as const)(
     'opens the empty %s calendar and saves only the selected date',
     async (field, token) => {
@@ -407,7 +419,7 @@ describe('inspector planning focus continuity', () => {
       if (field === 'due') activate(dateChip(h));
       else {
         activate(control(h, '.abyss-chip-add-date'));
-        activate(addDateItem(h, field === 'start' ? '🛫 Start' : '⏳ Plan'));
+        activate(addDateItem(h, '🛫 Start'));
       }
       const input = control<HTMLInputElement>(h, '.abyss-date-popover .abyss-date-input');
       const showPicker = vi.fn(function (this: HTMLInputElement) {
@@ -427,28 +439,21 @@ describe('inspector planning focus continuity', () => {
     },
   );
 
-  const allDates = '- [ ] Current #work 🛫 2026-09-21 ⏳ 2026-09-22 📅 2026-09-23 ⏰ 10:30\n';
+  const allDates = '- [ ] Current #work 🛫 2026-09-21 📅 2026-09-23 ⏰ 10:30\n';
   const dateCases = [
     {
       field: 'due',
       selector: '.abyss-chips-row > button',
       picked: '2026-09-24',
-      changed: '- [ ] Current #work 🛫 2026-09-21 ⏳ 2026-09-22 📅 2026-09-24 ⏰ 10:30\n',
-      cleared: '- [ ] Current #work 🛫 2026-09-21 ⏳ 2026-09-22 ⏰ 10:30\n',
+      changed: '- [ ] Current #work 🛫 2026-09-21 📅 2026-09-24 ⏰ 10:30\n',
+      cleared: '- [ ] Current #work 🛫 2026-09-21 ⏰ 10:30\n',
     },
     {
       field: 'start',
       selector: '.abyss-chip-start',
       picked: '2026-09-20',
-      changed: '- [ ] Current #work 🛫 2026-09-20 ⏳ 2026-09-22 📅 2026-09-23 ⏰ 10:30\n',
-      cleared: '- [ ] Current #work ⏳ 2026-09-22 📅 2026-09-23 ⏰ 10:30\n',
-    },
-    {
-      field: 'scheduled',
-      selector: '.abyss-chip-scheduled',
-      picked: '2026-09-24',
-      changed: '- [ ] Current #work 🛫 2026-09-21 ⏳ 2026-09-24 📅 2026-09-23 ⏰ 10:30\n',
-      cleared: '- [ ] Current #work 🛫 2026-09-21 📅 2026-09-23 ⏰ 10:30\n',
+      changed: '- [ ] Current #work 🛫 2026-09-20 📅 2026-09-23 ⏰ 10:30\n',
+      cleared: '- [ ] Current #work 📅 2026-09-23 ⏰ 10:30\n',
     },
   ] as const;
 
@@ -520,7 +525,7 @@ describe('inspector planning focus continuity', () => {
     },
   );
 
-  it('clears the scheduled fallback through native Clear in the Date calendar', async () => {
+  it('clears the legacy scheduled fallback through native Clear in the Date calendar', async () => {
     const h = await hosted('- [ ] Current #work 🛫 2026-09-21 ⏳ 2026-09-22 ⏰ 10:30\n');
     activate(dateChip(h));
     await flushMicrotasks();
@@ -531,7 +536,7 @@ describe('inspector planning focus continuity', () => {
     await flushMicrotasks();
 
     expect(await h.read()).toBe('- [ ] Current #work 🛫 2026-09-21 ⏰ 10:30\n');
-    expect(h.node('Current').node.planning.scheduled).toBeUndefined();
+    expect(h.node('Current').node.planning.due).toBeUndefined();
     expect(h.el.querySelector('.abyss-date-popover')).toBeNull();
     expect(dateChip(h).textContent).toBe('📅 Date');
     expect(activeDocument.activeElement).toBe(dateChip(h));
@@ -826,9 +831,9 @@ describe('inspector planning focus continuity', () => {
     expectRebuiltFocus(chip, control(h, '.abyss-chip-time'));
   });
 
-  it('returns focus to the rebuilt "+ date" after the plan date is cleared', async () => {
+  it('returns focus to the rebuilt date chip after the due date is cleared', async () => {
     const h = await hosted('- [ ] Current ⏳ 2026-09-25\n');
-    const chip = control(h, '.abyss-chip-scheduled');
+    const chip = dateChip(h);
 
     activate(chip);
     await flushMicrotasks();
@@ -837,36 +842,22 @@ describe('inspector planning focus continuity', () => {
 
     expect(await h.read()).toBe('- [ ] Current\n');
     expect(h.el.querySelector('.abyss-chip-scheduled')).toBeNull();
-    expectRebuiltFocus(chip, control(h, '.abyss-chip-add-date'));
+    expectRebuiltFocus(chip, dateChip(h));
   });
 
-  it('moves focus to the new plan chip when "+ date" → Plan removes "+ date"', async () => {
-    const h = await hosted('- [ ] Current 🛫 2026-09-24\n');
-    const add = control(h, '.abyss-chip-add-date');
-
-    activate(add);
-    activate(addDateItem(h, '⏳ Plan'));
-    await flushMicrotasks();
-    change(control<HTMLInputElement>(h, '.abyss-date-popover .abyss-date-input'), '2026-09-25');
-    await flushMicrotasks();
-
-    expect(await h.read()).toBe('- [ ] Current 🛫 2026-09-24 ⏳ 2026-09-25\n');
-    expect(h.el.querySelector('.abyss-chip-add-date')).toBeNull();
-    expectRebuiltFocus(add, control(h, '.abyss-chip-scheduled'));
-  });
-
-  it('returns focus to the rebuilt "+ date" after "+ date" → Plan while it stays', async () => {
+  it('moves focus to the new start chip when "+ date" → Start removes "+ date"', async () => {
     const h = await hosted('- [ ] Current\n');
     const add = control(h, '.abyss-chip-add-date');
 
     activate(add);
-    activate(addDateItem(h, '⏳ Plan'));
+    activate(addDateItem(h, '🛫 Start'));
     await flushMicrotasks();
     change(control<HTMLInputElement>(h, '.abyss-date-popover .abyss-date-input'), '2026-09-25');
     await flushMicrotasks();
 
-    expect(await h.read()).toBe('- [ ] Current ⏳ 2026-09-25\n');
-    expectRebuiltFocus(add, control(h, '.abyss-chip-add-date'));
+    expect(await h.read()).toBe('- [ ] Current 🛫 2026-09-25\n');
+    expect(h.el.querySelector('.abyss-chip-add-date')).toBeNull();
+    expectRebuiltFocus(add, control(h, '.abyss-chip-start'));
   });
 
   it('returns focus to the rebuilt "+ tag" after a tag is added', async () => {

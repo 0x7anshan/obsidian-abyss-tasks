@@ -140,7 +140,7 @@ it.each([true, false])(
     const copy = {
       id: 'copy',
       kind: 'setDate',
-      field: converges ? 'scheduled' : 'start',
+      field: converges ? 'due' : 'start',
       mode: 'set',
       source: { source: 'task', field: 'start', offset: 1 },
     };
@@ -164,7 +164,7 @@ it.each([true, false])(
     expect(sample).toMatchObject({
       firstPassOnly: true,
       stable: converges,
-      ...(converges && { after: [{ scheduled: '2026-12-11', start: '2026-12-15' }] }),
+      ...(converges && { after: [{ due: '2026-12-11', start: '2026-12-15' }] }),
     });
     expect(h.store.state.rules.map((entry) => entry.definition.then)).toEqual(
       converges ? [then] : [],

@@ -1,4 +1,10 @@
-import { localDate, taskTodayOccurrence, type LocalDate, type TaskSnapshot } from '../tasks';
+import {
+  effectiveTaskDue,
+  localDate,
+  taskTodayOccurrence,
+  type LocalDate,
+  type TaskSnapshot,
+} from '../tasks';
 
 type TodayTask = Pick<TaskSnapshot, 'planning' | 'status'>;
 
@@ -23,5 +29,5 @@ export function taskListDate(task: TodayTask, todayListDate?: string): string | 
   if (todayListDate !== undefined && todayTaskCategory(task, todayListDate) === 'today') {
     return todayListDate;
   }
-  return task.planning.due ?? task.planning.scheduled ?? task.planning.start;
+  return effectiveTaskDue(task) ?? task.planning.start;
 }

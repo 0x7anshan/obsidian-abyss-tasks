@@ -137,10 +137,6 @@ describe('recurrence provenance, fallback and literal boundaries', () => {
       initial: { start: { type: 'set' as const, value: localDate('2026-10-16') } },
       due: undefined,
     },
-    {
-      initial: { scheduled: { type: 'set' as const, value: localDate('2026-10-16') } },
-      due: undefined,
-    },
   ])('keeps context planning before recurrence inference: $initial', async ({ initial, due }) => {
     const h = await smartHarness({}, { recurrence, reference, inbox: false, initial });
     h.controller.setDraft('Call every Monday at 10:00');
@@ -151,7 +147,7 @@ describe('recurrence provenance, fallback and literal boundaries', () => {
     expect(root.recurrence).toBe('every week on Monday');
     expect(root.planning.due).toBe(due);
     expect(root.planning.time).toBe('10:00');
-    for (const role of ['due', 'start', 'scheduled'] as const)
+    for (const role of ['due', 'start'] as const)
       expect(root.planning[role]).toBe(initial[role]?.value);
   });
   it.each(['08:59', '09:00', '09:01'])(

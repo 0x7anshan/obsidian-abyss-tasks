@@ -11,7 +11,6 @@ const names: Record<string, UiKey> = {
   priority: 'priority',
   tags: 'tags',
   start: 'start',
-  scheduled: 'scheduled',
   due: 'due',
   created: 'created',
   completion: 'completion',

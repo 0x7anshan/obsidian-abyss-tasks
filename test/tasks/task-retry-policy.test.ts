@@ -55,7 +55,6 @@ const timingTreeSnapshot = timingSnapshot;
 function plannedSnapshot(planning: TaskPlanning, revision = 'old'): TaskSnapshot {
   const fields = [
     planning.start === undefined ? '' : `🛫 ${planning.start}`,
-    planning.scheduled === undefined ? '' : `⏳ ${planning.scheduled}`,
     planning.due === undefined ? '' : `📅 ${planning.due}`,
     planning.time === undefined ? '' : `⏰ ${planning.time}`,
     planning.duration === undefined ? '' : `⏱️ ${planning.duration}m`,
@@ -992,14 +991,14 @@ describe('prepareRetry', () => {
 
   it.each([
     {
-      name: 'reschedule on a scheduled anchor',
-      planning: { scheduled: localDate('2026-08-11') },
+      name: 'reschedule on a due anchor',
+      planning: { due: localDate('2026-08-11') },
       command: (ref: TaskSnapshot['ref']): TaskEditRequest['command'] => ({
         type: 'reschedule',
         ref,
         date: localDate('2026-08-15'),
       }),
-      currentPlanning: { scheduled: localDate('2026-08-15') },
+      currentPlanning: { due: localDate('2026-08-15') },
     },
     {
       name: 'shift a due-only task',
@@ -1088,15 +1087,14 @@ describe('prepareRetry', () => {
       currentPlanning: { start: localDate('2026-08-09'), due: localDate('2026-08-11') },
     },
     {
-      name: 'extend a scheduled task into a span',
-      planning: { scheduled: localDate('2026-08-11') },
+      name: 'extend a start-only task into a span',
+      planning: { start: localDate('2026-08-11') },
       command: (ref: TaskSnapshot['ref']): TaskEditRequest['command'] => ({
         type: 'extend-span',
         ref,
         due: localDate('2026-08-15'),
       }),
       currentPlanning: {
-        scheduled: localDate('2026-08-11'),
         start: localDate('2026-08-11'),
         due: localDate('2026-08-15'),
       },

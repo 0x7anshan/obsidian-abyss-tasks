@@ -1,3 +1,4 @@
+import type { ViewMode } from '../app/viewMode';
 import type { InterfaceLanguage, LocaleId } from '../languages/LocaleService';
 import type { ProjectTableSettings } from '../projects/projectFields';
 import type { ProjectKanbanSettings, ProjectOverviewMode } from '../projects/projectKanbanSettings';
@@ -108,6 +109,8 @@ export interface CalendarSettings {
   listViewStates?: Record<string, ListViewState>;
   projects: ProjectsSettings;
   sectionCollapse: { pinned: boolean; projects: boolean; tags: boolean };
+  /** Left rail modes hidden from the icon rail; visibility applies across panels. */
+  hiddenRailModes: ViewMode[];
   taskStatuses: TaskStatusDef[];
   taskLifecycle: {
     addCreatedDate: boolean;

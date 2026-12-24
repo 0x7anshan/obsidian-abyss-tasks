@@ -17,7 +17,7 @@ interface Context {
 }
 function visibilityRow(
   context: Context,
-  field: 'showScheduled' | 'showUnscheduled',
+  field: 'showUnscheduled',
   label: string,
   icon: string,
 ): ViewOptionsRow {
@@ -60,7 +60,6 @@ export function taskTimelineOptionsRows(context: Context): ViewOptionsRow[] {
     },
     taskDescriptionOptionsRow(context),
     taskMetadataOptionsRow(context),
-    visibilityRow(context, 'showScheduled', uiText('scheduled'), 'diamond'),
     visibilityRow(context, 'showUnscheduled', uiText('undatedTasks'), 'calendar-off'),
   ];
 }

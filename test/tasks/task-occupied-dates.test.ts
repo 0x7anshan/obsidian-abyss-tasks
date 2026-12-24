@@ -11,11 +11,10 @@ import { expectDefined } from '../helpers';
 import { createCanonicalSearchHarness } from '../support/taskSearchHarness';
 
 describe('occupied task dates', () => {
-  it('preserves interval geometry while admitting independent future scheduled work', () => {
+  it('preserves interval geometry', () => {
     const planning = {
       start: localDate('2026-10-07'),
       due: localDate('2026-10-09'),
-      scheduled: localDate('2026-11-01'),
     };
     expect(taskOccupiedDates(planning)).toEqual({
       kind: 'interval',
@@ -32,24 +31,19 @@ describe('occupied task dates', () => {
       displayDate: '2026-10-09',
       completion: { kind: 'allowed' },
     });
-    expect(taskHasFutureDate(planning, localDate('2026-10-10'))).toBe(true);
+    expect(taskHasFutureDate(planning, localDate('2026-10-10'))).toBe(false);
     expect(taskTodayOccurrence(planning, localDate('2026-10-06'))).toBeUndefined();
     expect(taskOccurrenceCompletion(planning)).toEqual({ kind: 'allowed' });
     expect(taskOccurrenceCompletion(planning, localDate('2026-10-09'))).toEqual({
       kind: 'allowed',
     });
   });
-  it('admits a scheduled day before a future interval without extending its geometry', () => {
+  it('leaves days before a future interval unoccupied', () => {
     const planning = {
       start: localDate('2026-10-10'),
       due: localDate('2026-10-12'),
-      scheduled: localDate('2026-10-08'),
     };
-    expect(taskTodayOccurrence(planning, localDate('2026-10-08'))).toEqual({
-      category: 'today',
-      displayDate: '2026-10-08',
-      completion: { kind: 'allowed' },
-    });
+    expect(taskTodayOccurrence(planning, localDate('2026-10-08'))).toBeUndefined();
     expect(taskOccupiedDates(planning)).toEqual({
       kind: 'interval',
       start: '2026-10-10',
@@ -60,13 +54,12 @@ describe('occupied task dates', () => {
     const planning = {
       start: localDate('2026-10-09'),
       due: localDate('2026-10-07'),
-      scheduled: localDate('2026-10-09'),
     };
     expect(taskOccupiedDates(planning)).toEqual({
       kind: 'points',
       points: [
         { date: '2026-10-07', roles: ['due'] },
-        { date: '2026-10-09', roles: ['start', 'scheduled'] },
+        { date: '2026-10-09', roles: ['start'] },
       ],
     });
     expect(taskTodayOccurrence(planning, localDate('2026-10-09'))).toEqual({
@@ -92,15 +85,12 @@ describe('occupied task dates', () => {
       expect(taskHasFutureDate({ start: date }, date)).toBe(false);
     },
   );
-  it('does not increment past the date domain or invent overdue start/scheduled dates', () => {
+  it('does not increment past the date domain or invent overdue start dates', () => {
     expect(taskHasFutureDate({ start: localDate('9999-12-31') }, localDate('9999-12-30'))).toBe(
       true,
     );
     expect(
-      taskTodayOccurrence(
-        { start: localDate('2026-10-07'), scheduled: localDate('2026-10-07') },
-        localDate('2026-10-08'),
-      ),
+      taskTodayOccurrence({ start: localDate('2026-10-07') }, localDate('2026-10-08')),
     ).toBeUndefined();
     expect(taskOccupiedDates({ time: localTime('12:00') })).toEqual({ kind: 'points', points: [] });
   });
@@ -114,7 +104,7 @@ describe('occupied task dates', () => {
     try {
       expect(taskOccupiedDates(expectDefined(h.index.list()[0]).planning)).toEqual({
         kind: 'points',
-        points: [{ date: '2026-10-08', roles: ['scheduled'] }],
+        points: [{ date: '2026-10-08', roles: ['due'] }],
       });
     } finally {
       h.close();

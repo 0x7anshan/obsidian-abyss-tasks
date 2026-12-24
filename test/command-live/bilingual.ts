@@ -102,7 +102,7 @@ const changedOrbit = { ...orbit(true), source: position(0) };
 
 function captureOrion(inbox: boolean): PairedTurn[] {
   const orion = (time: string) =>
-    tree('Orion', { dates: { scheduled: '2026-11-11' }, time, tags: inbox ? [inboxTag] : [] });
+    tree('Orion', { dates: { due: '2026-11-11' }, time, tags: inbox ? [inboxTag] : [] });
   const tagSuffix = inbox ? ` ${inboxTag}` : '';
   return [
     {
@@ -124,7 +124,7 @@ function captureOrion(inbox: boolean): PairedTurn[] {
       ru: 'Сохрани её.',
       expect: committed(
         [{ ...orion('11:30'), source: position(0) }],
-        `- [ ] Orion${tagSuffix} ⏰ 11:30 ⏳ 2026-11-11`,
+        `- [ ] Orion${tagSuffix} ⏰ 11:30 📅 2026-11-11`,
         [inbox],
       ),
     },
@@ -180,7 +180,7 @@ const dispatchSource = [
   '- [ ] Dispatch',
   '  - [ ] Proof #north 📅 2026-11-18',
   '    - Keep north.',
-  '  - [ ] Proof #south ⏳ 2026-11-12 📅 2026-11-25',
+  '  - [ ] Proof #south 🛫 2026-11-12 📅 2026-11-25',
   '    - Keep south.',
   'Protected footer.',
   '',
@@ -195,7 +195,7 @@ function dispatch(northDeadline: string, southDeadline: string) {
       }),
       tree('Proof', {
         tags: ['#south'],
-        dates: { scheduled: '2026-11-12', due: southDeadline },
+        dates: { start: '2026-11-12', due: southDeadline },
         comments: [{ text: 'Keep south.' }],
       }),
     ],

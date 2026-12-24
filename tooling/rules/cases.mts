@@ -16,7 +16,6 @@ const yes = 'Match.md';
 const no = 'Opposite.md';
 const dateGlyph = {
   start: '🛫',
-  scheduled: '⏳',
   due: '📅',
   created: '➕',
   completion: '✅',
@@ -388,7 +387,6 @@ function actionCase(scope: string, today: string, kind: RuleAction['kind'], fiel
   const clearValues: Record<string, string> = {
     priority: '⏫',
     start: '🛫 ' + baseline,
-    scheduled: '⏳ ' + baseline,
     due: '📅 ' + baseline,
     time: '⏰ 13:01',
     duration: '⏱️ 30m',
@@ -580,10 +578,10 @@ function examples(scope: string, today: string) {
       sub(c, 'TODO: proof', 'Done: proof');
     } else if (number === 12) {
       inputs(
-        task('Overdue', ['⏳ ' + advance(today, -1)]),
-        task('Future', ['⏳ ' + advance(today, 1)]),
+        task('Overdue', ['📅 ' + advance(today, -1)]),
+        task('Future', ['📅 ' + advance(today, 1)]),
       );
-      sub(c, '⏳ ' + advance(today, -1), '⏳ ' + today);
+      sub(c, '📅 ' + advance(today, -1), '📅 ' + today);
     } else if (number === 13) {
       const block = task('Archive me', ['#archive'], 'x');
       inputs('# Source\n\n' + block, task('Keep active', ['#archive']));

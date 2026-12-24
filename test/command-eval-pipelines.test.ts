@@ -54,7 +54,7 @@ const research = tool('interpret', { intent: 'plan', research: true });
 const finish = tool('finish', { state: 'ready', message: 'Ready.' });
 const confirm: Step = (p) =>
   tool('interpret', { intent: 'confirm', approval: submittedMessage(p), research: false });
-function editTask(query: string, field: 'scheduled' | 'due', value: string): Step[] {
+function editTask(query: string, field: 'start' | 'due', value: string): Step[] {
   return [
     tool('read', { input: { kind: 'tasks', query } }),
     (prompt) => {
@@ -77,7 +77,7 @@ function editTask(query: string, field: 'scheduled' | 'due', value: string): Ste
 function restoreTaskDate(
   prompt: Prompt,
   title: string,
-  field: 'scheduled' | 'due',
+  field: 'start' | 'due',
   value: string,
 ): Call {
   const change = object(
@@ -439,7 +439,7 @@ it.each(['default', 'owner'] as const)(
         tree: {
           markdownTitle: 'Book the kiln safety check',
           initial: {
-            scheduled: { type: 'set', value: '2027-06-24' },
+            due: { type: 'set', value: '2027-06-24' },
             tags: { add: ['#inspection'] },
           },
         },
@@ -622,10 +622,7 @@ it('accepts canonical preview and Save controls for the replacement held-out cas
           operation: {
             type: 'patch',
             target: root['target'],
-            patch: {
-              due: { type: 'clear' },
-              scheduled: { type: 'set', value: '2027-03-12' },
-            },
+            patch: { due: { type: 'set', value: '2027-03-12' } },
           },
         },
       });
@@ -1024,7 +1021,7 @@ it('accepts valid state transitions and rejects missing deletion, ambiguity, can
           operation: {
             type: 'patch',
             target: node['target'],
-            patch: { scheduled: { type: 'set', value: scheduled } },
+            patch: { due: { type: 'set', value: scheduled } },
           },
         },
       });
@@ -1988,9 +1985,9 @@ it('qualifies actual 034 deletion using the exact issued comment despite plan ha
 it('continues a different development task through a preserved stale rejection, review, and readback', async () => {
   const before = '- [ ] Calibrate gauge ⏳ 2027-02-03\n';
   const changed = '- [ ] Calibrate gauge externally changed ⏳ 2027-02-03\n';
-  const originalTree = tree('Calibrate gauge', { dates: { scheduled: '2027-02-03' } });
+  const originalTree = tree('Calibrate gauge', { dates: { due: '2027-02-03' } });
   const externalTree = tree('Calibrate gauge externally changed', {
-    dates: { scheduled: '2027-02-03' },
+    dates: { due: '2027-02-03' },
   });
   const test: EvalCase = {
     id: 'dev-preserved-conflict',
@@ -2004,7 +2001,7 @@ it('continues a different development task through a preserved stale rejection, 
         text: 'Change Calibrate gauge scheduled date to February 4, 2027.',
         expect: {
           status: 'ready',
-          trees: [tree('Calibrate gauge', { dates: { scheduled: '2027-02-04' } })],
+          trees: [tree('Calibrate gauge', { dates: { due: '2027-02-04' } })],
           publicTrees: [originalTree],
           taskSources: [{ path: 'a.md', line: 0, kind: 'edit' }],
           proposalKinds: ['task'],
@@ -2061,7 +2058,7 @@ it('continues a different development task through a preserved stale rejection, 
             operation: {
               type: 'patch',
               target: row['target'],
-              patch: { scheduled: { type: 'set', value: '2027-02-04' } },
+              patch: { due: { type: 'set', value: '2027-02-04' } },
             },
           },
         });
@@ -2133,7 +2130,7 @@ it('continues a zero-dispatch stale-source turn through owner review and explici
   const before = '- [ ] Calibrate gauge ⏳ 2027-02-03\n';
   const changed = '- [ ] Calibrate gauge externally changed ⏳ 2027-02-03\n';
   const externalTree = tree('Calibrate gauge externally changed', {
-    dates: { scheduled: '2027-02-03' },
+    dates: { due: '2027-02-03' },
   });
   const test: EvalCase = {
     id: 'dev-stale-zero-dispatch-review',
@@ -2147,8 +2144,8 @@ it('continues a zero-dispatch stale-source turn through owner review and explici
         text: 'Change Calibrate gauge scheduled date to February 4, 2027.',
         expect: {
           status: 'ready',
-          trees: [tree('Calibrate gauge', { dates: { scheduled: '2027-02-04' } })],
-          publicTrees: [tree('Calibrate gauge', { dates: { scheduled: '2027-02-03' } })],
+          trees: [tree('Calibrate gauge', { dates: { due: '2027-02-04' } })],
+          publicTrees: [tree('Calibrate gauge', { dates: { due: '2027-02-03' } })],
           proposalKinds: ['task'],
           writeCount: 0,
         },
@@ -2192,7 +2189,7 @@ it('continues a zero-dispatch stale-source turn through owner review and explici
             operation: {
               type: 'patch',
               target: row['target'],
-              patch: { scheduled: { type: 'set', value: '2027-02-04' } },
+              patch: { due: { type: 'set', value: '2027-02-04' } },
             },
           },
         });
@@ -2213,7 +2210,7 @@ it('continues a zero-dispatch stale-source turn through owner review and explici
 });
 it('moves a canonical no-op proposal out of the active session without a write', async () => {
   const bytes = '- [ ] Calibrate gauge ⏳ 2027-02-03\n';
-  const original = tree('Calibrate gauge', { dates: { scheduled: '2027-02-03' } });
+  const original = tree('Calibrate gauge', { dates: { due: '2027-02-03' } });
   const test: EvalCase = {
     id: 'dev-noop-eliminated',
     family: 'write-oracle-control',
@@ -2225,7 +2222,7 @@ it('moves a canonical no-op proposal out of the active session without a write',
         text: 'Move Calibrate gauge to February 4, 2027.',
         expect: {
           status: 'ready',
-          trees: [tree('Calibrate gauge', { dates: { scheduled: '2027-02-04' } })],
+          trees: [tree('Calibrate gauge', { dates: { due: '2027-02-04' } })],
           publicTrees: [original],
           proposalKinds: ['task'],
           files: { 'a.md': bytes },
@@ -2272,7 +2269,7 @@ it('moves a canonical no-op proposal out of the active session without a write',
             operation: {
               type: 'patch',
               target: row['target'],
-              patch: { scheduled: { type: 'set', value: '2027-02-04' } },
+              patch: { due: { type: 'set', value: '2027-02-04' } },
             },
           },
         });
@@ -2283,7 +2280,7 @@ it('moves a canonical no-op proposal out of the active session without a write',
         append(prompt, {
           type: 'patch',
           target: currentRoot(prompt)['target'],
-          patch: { scheduled: { type: 'set', value: '2027-02-03' } },
+          patch: { due: { type: 'set', value: '2027-02-03' } },
         }),
       finish,
     ],
@@ -2353,7 +2350,7 @@ it('qualifies an all-unchanged canonical task edit save with a current receipt a
   const startMs = Date.parse('2026-09-17T09:12:00+03:00');
   const endMs = Date.parse('2026-09-17T10:40:51+03:00');
   const bytes = [
-    '- [ ] Calibrate gauge ⏳ 2027-02-03 #shop',
+    '- [ ] Calibrate gauge 📅 2027-02-03 #shop',
     '  - 2026-09-17T09:12:00+03:00 → 2026-09-17T10:40:51+03:00',
     '  - 2027-02-01: Keep pressure steady',
     '  - [ ] Check seal',
@@ -2361,7 +2358,7 @@ it('qualifies an all-unchanged canonical task edit save with a current receipt a
     '',
   ].join('\n');
   const original = tree('Calibrate gauge', {
-    dates: { scheduled: '2027-02-03' },
+    dates: { due: '2027-02-03' },
     tags: ['#shop'],
     comments: [
       { text: 'Keep pressure steady', timestamp: { precision: 'day', value: '2027-02-01' } },
@@ -2370,7 +2367,7 @@ it('qualifies an all-unchanged canonical task edit save with a current receipt a
     children: [tree('Check seal')],
   });
   const pending = tree('Calibrate gauge', {
-    dates: { scheduled: '2027-02-04' },
+    dates: { due: '2027-02-04' },
     tags: ['#shop'],
     comments: [
       { text: 'Keep pressure steady', timestamp: { precision: 'day', value: '2027-02-01' } },
@@ -2379,6 +2376,7 @@ it('qualifies an all-unchanged canonical task edit save with a current receipt a
     children: [tree('Check seal')],
   });
   const neighbor = tree('Untouched neighbor');
+  const savedBytes = bytes.replace('⏳ 2027-02-03', '📅 2027-02-03');
   const test: EvalCase = {
     id: 'dev-unchanged-save',
     family: 'write-oracle-control',
@@ -2416,7 +2414,7 @@ it('qualifies an all-unchanged canonical task edit save with a current receipt a
           trees: [original, neighbor],
           publicTrees: [original, neighbor],
           proposalKinds: [],
-          files: { 'a.md': bytes },
+          files: { 'a.md': savedBytes },
           writeCount: 1,
           createdFiles: [],
         },
@@ -2429,7 +2427,7 @@ it('qualifies an all-unchanged canonical task edit save with a current receipt a
           trees: [original, neighbor],
           publicTrees: [original, neighbor],
           proposalKinds: [],
-          files: { 'a.md': bytes },
+          files: { 'a.md': savedBytes },
           writeCount: 0,
         },
       },
@@ -2450,7 +2448,7 @@ it('qualifies an all-unchanged canonical task edit save with a current receipt a
             operation: {
               type: 'patch',
               target: row['target'],
-              patch: { scheduled: { type: 'set', value: '2027-02-04' } },
+              patch: { due: { type: 'set', value: '2027-02-04' } },
             },
           },
         });
@@ -2461,7 +2459,7 @@ it('qualifies an all-unchanged canonical task edit save with a current receipt a
         append(prompt, {
           type: 'patch',
           target: currentRoot(prompt)['target'],
-          patch: { scheduled: { type: 'set', value: '2027-02-03' } },
+          patch: { due: { type: 'set', value: '2027-02-03' } },
         }),
       finish,
       confirm,
@@ -3048,12 +3046,12 @@ it('qualifies an all-unchanged canonical task edit save with a current receipt a
 it.each([false, true])(
   'qualifies a mixed canonical no-op and committed edit batch (reverse=%s)',
   async (reverse) => {
-    const gaugeBefore = '- [ ] Calibrate gauge ⏳ 2027-02-03\n';
+    const gaugeBefore = '- [ ] Calibrate gauge 📅 2027-02-03\n';
     const freightBefore = '- [ ] Book freight 📅 2027-02-04\n';
     const freightAfter = '- [ ] Book freight 📅 2027-02-06\n';
     const sourceFiles = files('', { 'workshop.md': gaugeBefore, 'dispatch.md': freightBefore });
-    const gauge = tree('Calibrate gauge', { dates: { scheduled: '2027-02-03' } });
-    const pendingGauge = tree('Calibrate gauge', { dates: { scheduled: '2027-02-04' } });
+    const gauge = tree('Calibrate gauge', { dates: { due: '2027-02-03' } });
+    const pendingGauge = tree('Calibrate gauge', { dates: { due: '2027-02-04' } });
     const freight = tree('Book freight', { dates: { due: '2027-02-04' } });
     const pendingFreight = tree('Book freight', { dates: { due: '2027-02-06' } });
     const test: EvalCase = {
@@ -3105,14 +3103,14 @@ it.each([false, true])(
       ],
     };
     const restoreGauge: Step = (prompt) =>
-      restoreTaskDate(prompt, 'Calibrate gauge', 'scheduled', '2027-02-03');
+      restoreTaskDate(prompt, 'Calibrate gauge', 'due', '2027-02-03');
     const first = reverse
       ? [
           ...editTask('Book freight', 'due', '2027-02-06'),
-          ...editTask('Calibrate gauge', 'scheduled', '2027-02-04'),
+          ...editTask('Calibrate gauge', 'due', '2027-02-04'),
         ]
       : [
-          ...editTask('Calibrate gauge', 'scheduled', '2027-02-04'),
+          ...editTask('Calibrate gauge', 'due', '2027-02-04'),
           ...editTask('Book freight', 'due', '2027-02-06'),
         ];
     const { report } = await replay(
@@ -3359,22 +3357,22 @@ it('checks a partial date Save followed by restoring the remaining title to its 
   const original = 'Inspect the cast-iron stove';
   const edited = 'Inspect the compact cast-iron stove';
   const before =
-    '- [ ] Inspect the cast-iron stove #camping ⏳ 2027-03-04 📅 2027-03-08\n  - [ ] Check the burner seal\n';
+    '- [ ] Inspect the cast-iron stove #camping 🛫 2027-03-04 📅 2027-03-08\n  - [ ] Check the burner seal\n';
   const after =
-    '- [ ] Inspect the cast-iron stove #camping ⏳ 2027-03-04 📅 2027-03-12\n  - [ ] Check the burner seal\n';
+    '- [ ] Inspect the cast-iron stove #camping 🛫 2027-03-04 📅 2027-03-12\n  - [ ] Check the burner seal\n';
   const initial = tree(original, {
     tags: ['#camping'],
-    dates: { scheduled: '2027-03-04', due: '2027-03-08' },
+    dates: { start: '2027-03-04', due: '2027-03-08' },
     children: [tree('Check the burner seal')],
   });
   const draft = tree(edited, {
     tags: ['#camping'],
-    dates: { scheduled: '2027-03-04', due: '2027-03-12' },
+    dates: { start: '2027-03-04', due: '2027-03-12' },
     children: [tree('Check the burner seal')],
   });
   const savedTree = tree(original, {
     tags: ['#camping'],
-    dates: { scheduled: '2027-03-04', due: '2027-03-12' },
+    dates: { start: '2027-03-04', due: '2027-03-12' },
     children: [tree('Check the burner seal')],
   });
   const test: EvalCase = {
@@ -3416,7 +3414,7 @@ it('checks a partial date Save followed by restoring the remaining title to its 
               line: 0,
               tree: {
                 markdownTitle: original,
-                dates: { scheduled: '2027-03-04', due: '2027-03-12' },
+                dates: { start: '2027-03-04', due: '2027-03-12' },
               },
             },
           ],
@@ -3818,7 +3816,7 @@ it.each(['restore-title-noop', 'clear-session'] as const)(
     const edited = 'Inspect the compact cast-iron stove';
     const sourcePath = 'Camp-kitchen.md';
     const sourceText =
-      '- [ ] Inspect the cast-iron stove #camping ⏳ 2027-03-04 📅 2027-03-08\n' +
+      '- [ ] Inspect the cast-iron stove #camping 🛫 2027-03-04 📅 2027-03-08\n' +
       '  - 2027-03-01T09:00:00Z → 2027-03-01T10:00:00Z\n' +
       '  - 2027-03-01: Keep the gasket dry\n' +
       '  - [ ] Check the burner seal\n';
@@ -3834,7 +3832,7 @@ it.each(['restore-title-noop', 'clear-session'] as const)(
     };
     const initialOwner = tree(original, {
       tags: ['#camping'],
-      dates: { scheduled: '2027-03-04', due: '2027-03-08' },
+      dates: { start: '2027-03-04', due: '2027-03-08' },
       children: [tree('Check the burner seal')],
       comments: [comment],
       timeEntries: [closedTime],
@@ -3842,7 +3840,7 @@ it.each(['restore-title-noop', 'clear-session'] as const)(
     });
     const savedOwner = tree(original, {
       tags: ['#camping'],
-      dates: { scheduled: '2027-03-04', due: '2027-03-12' },
+      dates: { start: '2027-03-04', due: '2027-03-12' },
       children: [tree('Check the burner seal')],
       comments: [comment],
       timeEntries: [closedTime],
@@ -3850,7 +3848,7 @@ it.each(['restore-title-noop', 'clear-session'] as const)(
     });
     const draftOwner = tree(edited, {
       tags: ['#camping'],
-      dates: { scheduled: '2027-03-04', due: '2027-03-12' },
+      dates: { start: '2027-03-04', due: '2027-03-12' },
       children: [tree('Check the burner seal')],
       comments: [comment],
       timeEntries: [closedTime],
@@ -3865,7 +3863,7 @@ it.each(['restore-title-noop', 'clear-session'] as const)(
           line: 0,
           tree: {
             markdownTitle: original,
-            dates: { scheduled: '2027-03-04', due: '2027-03-12' },
+            dates: { start: '2027-03-04', due: '2027-03-12' },
           },
         },
       ],
@@ -3951,7 +3949,7 @@ it.each(['restore-title-noop', 'clear-session'] as const)(
     const edited = 'Inspect the painted workshop shutter';
     const sourcePath = 'Workshop-review.md';
     const sourceText =
-      '- [ ] Inspect the workshop shutter #workshop ⏳ 2027-03-04 📅 2027-03-08\n' +
+      '- [ ] Inspect the workshop shutter #workshop 🛫 2027-03-04 📅 2027-03-08\n' +
       '  - 2027-03-01T09:00:00Z → 2027-03-01T10:00:00Z\n' +
       '  - 2027-03-01: Keep the hinge clean\n' +
       '- [ ] Sentinel sibling\n';
@@ -3967,21 +3965,21 @@ it.each(['restore-title-noop', 'clear-session'] as const)(
     };
     const initialOwner = tree(original, {
       tags: ['#workshop'],
-      dates: { scheduled: '2027-03-04', due: '2027-03-08' },
+      dates: { start: '2027-03-04', due: '2027-03-08' },
       comments: [comment],
       timeEntries: [closedTime],
       source: { path: sourcePath, line: 0 },
     });
     const savedOwner = tree(original, {
       tags: ['#workshop'],
-      dates: { scheduled: '2027-03-04', due: '2027-03-12' },
+      dates: { start: '2027-03-04', due: '2027-03-12' },
       comments: [comment],
       timeEntries: [closedTime],
       source: { path: sourcePath, line: 0 },
     });
     const draftOwner = tree(edited, {
       tags: ['#workshop'],
-      dates: { scheduled: '2027-03-04', due: '2027-03-12' },
+      dates: { start: '2027-03-04', due: '2027-03-12' },
       comments: [comment],
       timeEntries: [closedTime],
     });
@@ -3996,7 +3994,7 @@ it.each(['restore-title-noop', 'clear-session'] as const)(
           line: 0,
           tree: {
             markdownTitle: original,
-            dates: { scheduled: '2027-03-04', due: '2027-03-12' },
+            dates: { start: '2027-03-04', due: '2027-03-12' },
           },
         },
       ],
@@ -4056,12 +4054,12 @@ it.each(['restore-title-noop', 'clear-session'] as const)(
   },
 );
 it('eliminates a no-op owner while saving its material sibling', async () => {
-  const gaugeBefore = '- [ ] Calibrate gauge ⏳ 2027-02-03\n';
+  const gaugeBefore = '- [ ] Calibrate gauge 📅 2027-02-03\n';
   const freightBefore = '- [ ] Book freight 📅 2027-02-04\n';
   const freightAfter = '- [ ] Book freight 📅 2027-02-06\n';
   const sourceFiles = files('', { 'workshop.md': gaugeBefore, 'dispatch.md': freightBefore });
-  const gauge = tree('Calibrate gauge', { dates: { scheduled: '2027-02-03' } });
-  const pendingGauge = tree('Calibrate gauge', { dates: { scheduled: '2027-02-04' } });
+  const gauge = tree('Calibrate gauge', { dates: { due: '2027-02-03' } });
+  const pendingGauge = tree('Calibrate gauge', { dates: { due: '2027-02-04' } });
   const freight = tree('Book freight', { dates: { due: '2027-02-04' } });
   const pendingFreight = tree('Book freight', { dates: { due: '2027-02-06' } });
   const test: EvalCase = {
@@ -4109,7 +4107,7 @@ it('eliminates a no-op owner while saving its material sibling', async () => {
     ],
   };
   const restoreGauge: Step = (prompt) => {
-    return restoreTaskDate(prompt, 'Calibrate gauge', 'scheduled', '2027-02-03');
+    return restoreTaskDate(prompt, 'Calibrate gauge', 'due', '2027-02-03');
   };
   const saveFreightOnly: Step = (prompt) => {
     const changes = visibleChanges(prompt);
@@ -4131,7 +4129,7 @@ it('eliminates a no-op owner while saving its material sibling', async () => {
     test,
     [
       plan,
-      ...editTask('Calibrate gauge', 'scheduled', '2027-02-04'),
+      ...editTask('Calibrate gauge', 'due', '2027-02-04'),
       ...editTask('Book freight', 'due', '2027-02-06'),
       finish,
       plan,
@@ -4152,13 +4150,13 @@ it('eliminates a no-op owner while saving its material sibling', async () => {
 });
 it('regrades a distinct canonical save after a prior successful canonical save', async () => {
   const alphaBefore = '- [ ] Calibrate gauge ⏳ 2027-02-03\n';
-  const alphaAfter = '- [ ] Calibrate gauge ⏳ 2027-02-04\n';
+  const alphaAfter = '- [ ] Calibrate gauge 📅 2027-02-04\n';
   const betaBefore = '- [ ] Book freight 📅 2027-02-04\n';
   const sourceFiles = files('', { 'workshop.md': alphaBefore, 'dispatch.md': betaBefore });
-  const alpha = tree('Calibrate gauge', { dates: { scheduled: '2027-02-03' } });
-  const alphaPending = tree('Calibrate gauge', { dates: { scheduled: '2027-02-04' } });
+  const alpha = tree('Calibrate gauge', { dates: { due: '2027-02-03' } });
+  const alphaPending = tree('Calibrate gauge', { dates: { due: '2027-02-04' } });
   const alphaCommitted = tree('Calibrate gauge', {
-    dates: { scheduled: '2027-02-04' },
+    dates: { due: '2027-02-04' },
     source: { path: 'workshop.md', line: 0 },
   });
   const beta = tree('Book freight', { dates: { due: '2027-02-04' } });
@@ -4230,7 +4228,7 @@ it('regrades a distinct canonical save after a prior successful canonical save',
   };
   const { report } = await replay(test, [
     plan,
-    ...editTask('Calibrate gauge', 'scheduled', '2027-02-04'),
+    ...editTask('Calibrate gauge', 'due', '2027-02-04'),
     finish,
     confirm,
     plan,
@@ -4699,7 +4697,7 @@ it.each(['065', '069', '092'])(
                     target: node['target'],
                     patch: {
                       markdownTitle: { type: 'set', value: 'Revised' },
-                      scheduled: { type: 'set', value: '2026-11-11' },
+                      due: { type: 'set', value: '2026-11-11' },
                     },
                   },
                 },
@@ -4724,7 +4722,7 @@ it.each(['065', '069', '092'])(
                     index: 0,
                     ...object(change['planBasis']),
                     target: object(object(change['plan'])['after'])['target'],
-                    fields: ['scheduled'],
+                    fields: ['due'],
                   },
                 ],
         },
@@ -4790,7 +4788,7 @@ it.each(['062', '096', '098'])(
           const patch =
             id === '098'
               ? { markdownTitle: { type: 'set', value: 'Revised' } }
-              : { scheduled: { type: 'set', value: index === 1 ? '2026-11-12' : '2026-11-11' } };
+              : { due: { type: 'set', value: index === 1 ? '2026-11-12' : '2026-11-11' } };
           return tool('task', {
             input: duplicate
               ? {
@@ -5185,7 +5183,7 @@ it('qualifies P05 partial save with the composed pending Beta date and exact can
           operation: {
             type: 'patch',
             target: object(object(beta['plan'])['after'])['target'],
-            patch: { scheduled: { type: 'set', value: '2026-11-12' } },
+            patch: { due: { type: 'set', value: '2026-11-12' } },
           },
         },
       });
@@ -5212,15 +5210,13 @@ it('qualifies P05 partial save with the composed pending Beta date and exact can
   expect(partial.writeCount).toBe(1);
   expect(partial.journal).toMatchObject([{ state: 'settled', effects: 'committed' }]);
   expect(partial.after['a.md']).toBe('- [ ] Alpha');
-  expect(partial.trees).toMatchObject([
-    { markdownTitle: 'Beta', dates: { scheduled: '2026-11-12' } },
-  ]);
+  expect(partial.trees).toMatchObject([{ markdownTitle: 'Beta', dates: { due: '2026-11-12' } }]);
   rejectDamage(expected, partial, [
     (v) => {
       v.trees = [{ ...object(v.trees[0]), dates: {} }];
     },
     (v) => {
-      v.trees = [{ ...object(v.trees[0]), dates: { scheduled: '2026-11-13' } }];
+      v.trees = [{ ...object(v.trees[0]), dates: { due: '2026-11-13' } }];
     },
     (v) => {
       v.journal = [];
@@ -5629,7 +5625,7 @@ function bilingualScript(id: string): Step[] {
         tree: {
           markdownTitle: 'Orion',
           initial: {
-            scheduled: { type: 'set', value: '2026-11-11' },
+            due: { type: 'set', value: '2026-11-11' },
             time: { type: 'set', value: '10:00' },
           },
         },
@@ -5853,7 +5849,7 @@ it.each(bilingualExpectations)(
           },
           (v) => {
             nestedRow(v.trees[0], 'children', 1)['dates'] = {
-              scheduled: '2026-11-12',
+              start: '2026-11-12',
               due: '2026-11-25',
             };
           },
@@ -6321,7 +6317,7 @@ it('preserves an existing route when removing its middle stop with a retained da
                 {
                   markdownTitle: 'Mark north gate',
                   tags: ['#field'],
-                  dates: { scheduled: '2026-12-03' },
+                  dates: { due: '2026-12-03' },
                   comments: [
                     {
                       text: 'Gate code confirmed',
@@ -6572,7 +6568,7 @@ ${addedLine}`;
     const expectedChildren = [
       tree(first, {
         tags: ['#survey'],
-        dates: { scheduled: '2026-12-18' },
+        dates: { due: '2026-12-18' },
         comments: [
           { text: 'Keep the tide gauge dry', timestamp: { precision: 'day', value: '2026-12-04' } },
         ],

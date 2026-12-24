@@ -15,11 +15,13 @@ import { collectTaskTags } from '../../tags/taskTagCatalog';
 import type { TaskQueryApi } from '../../tasks';
 import {
   durationMinutes,
+  effectiveTaskPlanning,
   localDate,
   localTime,
   ownTimerRunning,
   recurrenceLabel,
   sameTaskNodeRef,
+  taskDatesLocked,
   type DurationMinutes,
   type LocalDate,
   type PlanningTarget,
@@ -27,6 +29,7 @@ import {
   type TaskCommandResult,
   type TaskNodeRef,
   type TaskPatch,
+  type TaskPlanning,
   type TaskPriority,
   type TaskRef,
   type TaskSnapshot,
@@ -37,6 +40,7 @@ import { type InteractionOwnershipPort } from '../../ui/interactionOwnership';
 import { focusOpeningDateInput } from '../../ui/nativeDateInput';
 import { showMenuAtMouseEventWithFocus } from '../../ui/nativeMenuFocus';
 import type { OwnedTaskSelectionProof } from '../../ui/ownedTaskSelection';
+import { planningDateValidationMessage } from '../../ui/planningDateValidation';
 import { renderPriorityFlag } from '../../ui/priorityFlag';
 import {
   mountRecurrenceEditor,
@@ -74,12 +78,96 @@ import type {
   TaskLike,
 } from './inspectorTypes';
 const DURATION_INPUT_EXAMPLE = '1h30m';
+let datePopoverErrorId = 0;
 
 interface PlanningPickerElements {
   readonly pop: HTMLElement;
   readonly anchor: HTMLElement;
   readonly inputRow: HTMLElement;
   readonly input: HTMLInputElement;
+}
+
+interface DatePickerValidation {
+  readonly showError: (message: string) => void;
+  readonly clearError: () => void;
+}
+
+interface SegmentedPickerOptions {
+  readonly task: TaskLike;
+  readonly field: SchedulingDateField;
+  readonly previousPopupRole: string | null;
+  readonly validation: DatePickerValidation;
+}
+
+interface AnchoredDismissOptions {
+  readonly focusLeaveDelay?: number;
+  readonly onCleanup?: () => void;
+  readonly onReorder?: (proof: OwnedTaskSelectionProof) => void;
+  readonly canDismiss?: () => boolean;
+}
+
+interface AnchoredDismissInput {
+  readonly menu: HTMLElement;
+  readonly anchor: HTMLElement;
+  readonly ownerDocument: Document;
+  readonly ownerWindow: Window | null;
+  readonly dismissSurface: () => void;
+  readonly dismiss: () => void;
+  readonly canDismiss: () => boolean;
+  readonly focusLeaveDelay: number | undefined;
+}
+
+function pointsOutsideAnchor(
+  menu: HTMLElement,
+  anchor: HTMLElement,
+  target: EventTarget | null,
+): boolean {
+  return !menu.contains(target as Node) && target !== anchor;
+}
+
+function attachAnchoredDismissListeners(input: AnchoredDismissInput): () => void {
+  const { menu, anchor, ownerDocument, ownerWindow, dismissSurface, dismiss } = input;
+  let listening = false;
+  let cleaned = false;
+  let focusLeaveTimer: number | undefined;
+  const dismissOnOutsideClick = (event: MouseEvent): void => {
+    if (pointsOutsideAnchor(menu, anchor, event.target) && input.canDismiss()) dismissSurface();
+  };
+  const dismissOnEscape = (event: KeyboardEvent): void => {
+    if (event.key !== 'Escape' || isImeOwnedEvent(event)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    dismiss();
+  };
+  const dismissAfterFocusLeaves = (): void => {
+    if (input.focusLeaveDelay === undefined) return;
+    if (focusLeaveTimer !== undefined) ownerWindow?.clearTimeout(focusLeaveTimer);
+    focusLeaveTimer = ownerWindow?.setTimeout(() => {
+      focusLeaveTimer = undefined;
+      if (pointsOutsideAnchor(menu, anchor, ownerDocument.activeElement) && input.canDismiss())
+        dismissSurface();
+    }, input.focusLeaveDelay);
+  };
+  ownerDocument.addEventListener('keydown', dismissOnEscape, true);
+  if (input.focusLeaveDelay !== undefined) {
+    menu.addEventListener('focusout', dismissAfterFocusLeaves);
+  }
+  let registrationTimer = ownerWindow?.setTimeout(() => {
+    registrationTimer = undefined;
+    ownerDocument.addEventListener('click', dismissOnOutsideClick, true);
+    listening = true;
+  }, 0);
+  return () => {
+    if (cleaned) return;
+    cleaned = true;
+    clearOptionalTimer(ownerWindow, registrationTimer);
+    clearOptionalTimer(ownerWindow, focusLeaveTimer);
+    if (listening) ownerDocument.removeEventListener('click', dismissOnOutsideClick, true);
+    ownerDocument.removeEventListener('keydown', dismissOnEscape, true);
+    if (input.focusLeaveDelay !== undefined) {
+      menu.removeEventListener('focusout', dismissAfterFocusLeaves);
+    }
+  };
 }
 
 type SubmitPickerEdit = (write: (task: TaskLike) => void) => void;
@@ -246,9 +334,13 @@ function constrainDependencyPicker(
   return boundary;
 }
 
+function effectivePlanning(task: TaskLike): TaskPlanning {
+  return taskDatesLocked(task) ? effectiveTaskPlanning(task.status, task.planning) : task.planning;
+}
+
 function datePopoverValue(task: TaskLike, field: SchedulingDateField): string | undefined {
-  if (field === 'due') return task.planning.due ?? task.planning.scheduled;
-  return field === 'scheduled' ? task.planning.scheduled : task.planning.start;
+  const planning = effectivePlanning(task);
+  return field === 'due' ? planning.due : planning.start;
 }
 
 function restorePopupRole(anchor: HTMLElement, previous: string | null): void {
@@ -261,7 +353,7 @@ function planningReturnKeys(
   key: PlanningControlKey,
   addDateField: AddDateField | undefined,
 ): readonly PlanningControlKey[] {
-  if (key === 'scheduled' || key === 'start') return [key, 'add-date', 'date'];
+  if (key === 'start') return [key, 'add-date', 'date'];
   if (key === 'add-date')
     return addDateField === undefined ? ['add-date', 'date'] : ['add-date', addDateField, 'date'];
   if (key === 'tracking-toggle') return ['tracking-toggle', 'tracking-sessions'];
@@ -634,50 +726,36 @@ export class InspectorPlanningSurfaces {
 
   renderDateChip(container: HTMLElement, task: TaskLike): void {
     const owner = this.#host.taskOwner(task);
-    const d = task.planning.due ?? task.planning.scheduled;
-    let field: 'due' | 'scheduled' = 'due';
-    if (task.planning.due == null && task.planning.scheduled != null) field = 'scheduled';
+    const locked = taskDatesLocked(task);
+    const d = effectivePlanning(task).due;
     const chip = container.createEl('button', {
       cls: `abyss-chip${d != null ? '' : ' abyss-chip-empty'}`,
       text: d != null ? `📅 ${this.#host.formatDate(d)}` : uiText('dateLabel'),
+      ...(locked ? { attr: { 'aria-disabled': 'true' } } : {}),
     });
     this.registerPlanningControl('date', chip);
+    if (locked) return;
     chip.addEventListener('click', (e) => {
       e.stopPropagation();
       const current = owner.current;
       if (current === undefined) return;
-      this.#showDatePopover(chip, current, field);
-    });
-  }
-
-  /** "Plan" (⏳/`scheduled`) chip — same round-pill/popover pattern as the due-date chip. */
-  renderScheduledChip(container: HTMLElement, task: TaskLike): void {
-    const owner = this.#host.taskOwner(task);
-    const value = task.planning.scheduled;
-    const chip = container.createEl('button', {
-      cls: `abyss-chip abyss-chip-scheduled${value != null ? '' : ' abyss-chip-empty'}`,
-      text: value != null ? `⏳ ${this.#host.formatDate(value)}` : uiText('plan'),
-    });
-    setTooltip(chip, uiText('setPlanDate'));
-    this.registerPlanningControl('scheduled', chip);
-    chip.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const current = owner.current;
-      if (current === undefined) return;
-      this.#showDatePopover(chip, current, 'scheduled');
+      this.#showDatePopover(chip, current, 'due');
     });
   }
 
   /** "Start" (🛫/`start`) chip — same round-pill/popover pattern as the due-date chip. */
   renderStartChip(container: HTMLElement, task: TaskLike): void {
     const owner = this.#host.taskOwner(task);
-    const value = task.planning.start;
+    const locked = taskDatesLocked(task);
+    const value = effectivePlanning(task).start;
     const chip = container.createEl('button', {
       cls: `abyss-chip abyss-chip-start${value != null ? '' : ' abyss-chip-empty'}`,
       text: value != null ? `🛫 ${this.#host.formatDate(value)}` : uiText('startLabel'),
+      ...(locked ? { attr: { 'aria-disabled': 'true' } } : {}),
     });
     setTooltip(chip, uiText('setStartDate'));
     this.registerPlanningControl('start', chip);
+    if (locked) return;
     chip.addEventListener('click', (e) => {
       e.stopPropagation();
       const current = owner.current;
@@ -687,24 +765,23 @@ export class InspectorPlanningSurfaces {
   }
 
   /**
-   * Compact "+"-style control offering to add whichever of Start/Plan are currently unset —
-   * mirrors the "+ tag" button's pattern (small affordance that reveals a chooser) rather than
-   * an always-visible placeholder pill. Renders nothing once both are already set (nothing left
-   * to offer), and remains extensible for future addable properties (e.g. recurrence).
+   * Compact "+"-style control offering to add Start when it is unset — mirrors the "+ tag"
+   * button's pattern (small affordance that reveals a chooser) rather than an always-visible
+   * placeholder pill.
    */
   renderAddDateMenu(container: HTMLElement, task: TaskLike): void {
+    if (taskDatesLocked(task)) return;
     const owner = this.#host.taskOwner(task);
     const options: Array<{ field: AddDateField; label: string }> = [];
-    if (task.planning.start == null) options.push({ field: 'start', label: uiText('startLabel') });
-    if (task.planning.scheduled == null)
-      options.push({ field: 'scheduled', label: uiText('plan') });
+    if (effectivePlanning(task).start == null)
+      options.push({ field: 'start', label: uiText('startLabel') });
     if (options.length === 0) return;
 
     const addBtn = container.createEl('button', {
       cls: 'abyss-chip abyss-chip-add abyss-chip-add-date',
       text: uiText('dateLabelAlt'),
       attr: {
-        'aria-label': uiText('addStartOrPlanDate'),
+        'aria-label': uiText('addStartDate'),
         'aria-haspopup': 'menu',
         'aria-expanded': 'false',
       },
@@ -1013,11 +1090,12 @@ export class InspectorPlanningSurfaces {
   }
 
   /**
-   * Small date-picker popover shared by the due/plan/start chips. `field` selects which
+   * Small date-picker popover shared by the due/start chips. `field` selects which
    * metadata date is being edited — the popover markup, positioning, and clear-button
-   * behavior are identical for all three; only the read/write pair differs.
+   * behavior are identical for both; only the read/write pair differs.
    */
   #showDatePopover(anchor: HTMLElement, task: TaskLike, field: SchedulingDateField = 'due'): void {
+    if (taskDatesLocked(task)) return;
     const already = this.#host.root().querySelector('.abyss-date-popover');
     this.clearPopovers();
     if (already != null) return;
@@ -1029,7 +1107,7 @@ export class InspectorPlanningSurfaces {
       attr: {
         role: 'dialog',
         'aria-label': uiText('setValueDate', {
-          value: uiText(field === 'scheduled' ? 'plannedRole' : field).toLowerCase(),
+          value: uiText(field).toLowerCase(),
         }),
       },
     });
@@ -1039,19 +1117,17 @@ export class InspectorPlanningSurfaces {
       cls: 'abyss-date-input',
       attr: { type: 'date', value: datePopoverValue(task, field) ?? '' },
     });
+    const { showError, clearError } = this.#bindDateValidation(pop, input);
     if (Platform.isIosApp) {
-      const clearField =
-        field === 'due' && task.planning.due == null && task.planning.scheduled != null
-          ? 'scheduled'
-          : field;
       this.#bindIosPicker(
         { pop, anchor, inputRow, input },
         task,
         (submit) => {
           const clear = (): void => {
+            clearError();
             submit((current) => {
               runAsyncAction(
-                this.#commands.executePlanningPatch(current, { [clearField]: { type: 'clear' } }),
+                this.#commands.executePlanningPatch(current, { [field]: { type: 'clear' } }),
               );
             });
           };
@@ -1060,10 +1136,18 @@ export class InspectorPlanningSurfaces {
             if (input.validity.badInput) return;
             const value = input.value;
             if (value === '') clear();
-            else if (isUsableDateInputValue(value))
-              submit((current) => {
-                this.#commitDateChoice(current, field, value);
+            else if (isUsableDateInputValue(value)) {
+              const current = this.#host.taskOwner(task).current ?? task;
+              const message = planningDateValidationMessage(current.planning, field, value);
+              if (message !== undefined) {
+                showError(message);
+                return;
+              }
+              clearError();
+              submit((latest) => {
+                this.#commitDateChoice(latest, field, value);
               });
+            }
           });
         },
         () => {
@@ -1072,15 +1156,38 @@ export class InspectorPlanningSurfaces {
       );
       return;
     }
-    this.#bindSegmentedDatePicker({ pop, anchor, inputRow, input }, task, field, previousPopupRole);
+    this.#bindSegmentedDatePicker(
+      { pop, anchor, inputRow, input },
+      { task, field, previousPopupRole, validation: { showError, clearError } },
+    );
+  }
+
+  #bindDateValidation(pop: HTMLElement, input: HTMLInputElement): DatePickerValidation {
+    const error = pop.createDiv({
+      cls: 'abyss-popover-error',
+      attr: { role: 'alert', id: `abyss-date-error-${++datePopoverErrorId}` },
+    });
+    error.hidden = true;
+    input.setAttribute('aria-describedby', error.id);
+    const showError = (message: string): void => {
+      error.textContent = message;
+      error.hidden = false;
+      input.setAttribute('aria-invalid', 'true');
+    };
+    const clearError = (): void => {
+      error.textContent = '';
+      error.hidden = true;
+      input.removeAttribute('aria-invalid');
+    };
+    input.addEventListener('input', clearError);
+    return { showError, clearError };
   }
 
   #bindSegmentedDatePicker(
     { pop, anchor, inputRow, input }: PlanningPickerElements,
-    task: TaskLike,
-    field: SchedulingDateField,
-    previousPopupRole: string | null,
+    options: SegmentedPickerOptions,
   ): void {
+    const { task, field, previousPopupRole, validation } = options;
     let currentTask = task;
     const owner = this.#host.taskOwner(task);
     const ownerWindow = input.ownerDocument.defaultView;
@@ -1094,6 +1201,16 @@ export class InspectorPlanningSurfaces {
     };
     this.#typedInput = entry;
     const commitDate = (value: string): void => {
+      const message = planningDateValidationMessage(
+        (owner.current ?? currentTask).planning,
+        field,
+        value,
+      );
+      if (message !== undefined) {
+        validation.showError(message);
+        return;
+      }
+      validation.clearError();
       entry.submitted = true;
       draft.cancel();
       this.#commitDateChoice(currentTask, field, value);
@@ -1133,6 +1250,7 @@ export class InspectorPlanningSurfaces {
     this.positionAnchoredSurface(pop, anchor, 'below-start');
     this.#dismissMenuOnOutsideClick(pop, anchor, undefined, {
       focusLeaveDelay: 200,
+      canDismiss: () => input.getAttribute('aria-invalid') !== 'true',
       onReorder: (proof) => {
         currentTask = proof.successor(currentTask) ?? currentTask;
         entry.target = taskNodeRef(currentTask);
@@ -1865,24 +1983,13 @@ export class InspectorPlanningSurfaces {
     dismissSurface: () => void = () => {
       this.#removeAnchoredSurface(menu);
     },
-    options: {
-      focusLeaveDelay?: number;
-      onCleanup?: () => void;
-      onReorder?: (proof: OwnedTaskSelectionProof) => void;
-    } = {},
+    options: AnchoredDismissOptions = {},
   ): void {
     const ownerDocument = this.#host.root().ownerDocument;
     const ownerWindow = ownerDocument.defaultView;
     const placementCleanup = this.#anchoredSurfaceCleanups.get(menu);
-    let listening = false;
     let cleaned = false;
-    let focusLeaveTimer: number | undefined;
     anchor.setAttribute('aria-expanded', 'true');
-    const dismissOnOutsideClick = (e: MouseEvent): void => {
-      if (!menu.contains(e.target as Node) && e.target !== anchor) {
-        dismissSurface();
-      }
-    };
     const dismiss = (): void => {
       dismissSurface();
       if (anchor.isConnected && anchor.ownerDocument === ownerDocument)
@@ -1892,41 +1999,21 @@ export class InspectorPlanningSurfaces {
       blocksShortcuts: true,
       dismiss: { element: menu, close: dismiss },
     });
-    const dismissOnEscape = (e: KeyboardEvent): void => {
-      if (e.key !== 'Escape' || isImeOwnedEvent(e)) return;
-      e.preventDefault();
-      e.stopPropagation();
-      dismiss();
-    };
-    const dismissAfterFocusLeaves = (): void => {
-      if (options.focusLeaveDelay === undefined) return;
-      if (focusLeaveTimer !== undefined) ownerWindow?.clearTimeout(focusLeaveTimer);
-      focusLeaveTimer = ownerWindow?.setTimeout(() => {
-        focusLeaveTimer = undefined;
-        const activeElement = ownerDocument.activeElement;
-        if (!menu.contains(activeElement) && activeElement !== anchor) dismissSurface();
-      }, options.focusLeaveDelay);
-    };
-    ownerDocument.addEventListener('keydown', dismissOnEscape, true);
-    if (options.focusLeaveDelay !== undefined) {
-      menu.addEventListener('focusout', dismissAfterFocusLeaves);
-    }
-    let registrationTimer = ownerWindow?.setTimeout(() => {
-      registrationTimer = undefined;
-      ownerDocument.addEventListener('click', dismissOnOutsideClick, true);
-      listening = true;
-    }, 0);
+    const removeListeners = attachAnchoredDismissListeners({
+      menu,
+      anchor,
+      ownerDocument,
+      ownerWindow,
+      dismissSurface,
+      dismiss,
+      canDismiss: () => options.canDismiss?.() !== false,
+      focusLeaveDelay: options.focusLeaveDelay,
+    });
     const cleanup = (): void => {
       if (cleaned) return;
       cleaned = true;
       placementCleanup?.();
-      clearOptionalTimer(ownerWindow, registrationTimer);
-      clearOptionalTimer(ownerWindow, focusLeaveTimer);
-      if (listening) ownerDocument.removeEventListener('click', dismissOnOutsideClick, true);
-      ownerDocument.removeEventListener('keydown', dismissOnEscape, true);
-      if (options.focusLeaveDelay !== undefined) {
-        menu.removeEventListener('focusout', dismissAfterFocusLeaves);
-      }
+      removeListeners();
       anchor.setAttribute('aria-expanded', 'false');
       ownershipToken.release();
       options.onCleanup?.();

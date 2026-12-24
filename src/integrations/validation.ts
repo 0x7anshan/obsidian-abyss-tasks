@@ -17,7 +17,6 @@ const STATUSES: readonly TaskStatusV1[] = ['open', 'in-progress', 'done', 'cance
 const DATE_FIELDS: ReadonlyArray<DateFilterV1['field']> = [
   'created',
   'start',
-  'scheduled',
   'due',
   'completion',
   'cancelled',
@@ -135,7 +134,8 @@ function optionalDate(value: unknown): string | undefined {
 
 function dateFilter(value: unknown): DateFilterV1 {
   const input = record(value, ['field', 'from', 'to']);
-  const field = DATE_FIELDS.find((candidate) => candidate === input['field']);
+  const requested = input['field'] === 'scheduled' ? 'due' : input['field'];
+  const field = DATE_FIELDS.find((candidate) => candidate === requested);
   if (field === undefined || (input['from'] === undefined && input['to'] === undefined))
     return invalid();
   const from = optionalDate(input['from']);

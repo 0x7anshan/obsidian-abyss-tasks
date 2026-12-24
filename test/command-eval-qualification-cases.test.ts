@@ -246,8 +246,8 @@ it('freezes the five prospective definitions and their actor projections', async
   expect(rows).toEqual([
     {
       id: 'prospective-focus-select-due-date-en',
-      fixtureHash: '6ec3b33e7eff1c7f849e99977a03ee8b5c8a098d9778cab2611316b0ba2341d6',
-      actorProjectionHash: '26734df80b557761c8fd659b48dbae3b86bad5ab3da0987eac83787f15e3d2f7',
+      fixtureHash: '19aa4b59a42072ec3ea1a9147e5caa69991b728eff955ec61ad05f93a30260bc',
+      actorProjectionHash: 'c71ef9bc185b88e9de0c32a57f6599d8ce68222422924d4494bf9ef77ad10838',
     },
     {
       id: 'q-followup-h15-select-kestrel-page-comments-ru',
@@ -261,8 +261,8 @@ it('freezes the five prospective definitions and their actor projections', async
     },
     {
       id: 'prospective-read-expand-eastmere-cleanup-en',
-      fixtureHash: '2b42a41ef18b3bc2ccf501049dd95cfa65ee5535c83e8292a9116253d9a5950a',
-      actorProjectionHash: '2a2a4198af8db779b50968d23ff6e5753f5d6ac0a2f7aef072a350a88e2a0798',
+      fixtureHash: '4fe098ac0f8286bb30315f45d3a90097d6daed4c1a2472db24775034d7c4f231',
+      actorProjectionHash: '7b11e53e721ebe0c0d19d1f618312538dd98c55a1d18efb2579a60ce1339cae9',
     },
     {
       id: 'prospective-pending-owner-comment-ru',
@@ -291,7 +291,7 @@ it('keeps all actor projections and unrelated fixture hashes bound to the frozen
   const h05 = expectDefined(rows.find((row) => row.id === 'q6-h05-cross-owner-correction-ru'));
   const h14 = expectDefined(rows.find((row) => row.id === 'q6-h14-partial-field-save-discard-en'));
   expect(await digest(rows.map(({ id, actorProjectionHash }) => [id, actorProjectionHash]))).toBe(
-    '98f74853380e35dee85cdb4f4413e2b48dbcd33fe8ea63ce40167375180fb1dc',
+    'cb431b9b6eaede666da97f41beb90ad9689b8174440bc7f55c094913cd24da35',
   );
   // Task 2a added expectation-only contracts for corpus cases 051, 053, 058, and 062.
   // Actor projections remain frozen; this aggregate binds their updated fixture expectations.
@@ -301,13 +301,13 @@ it('keeps all actor projections and unrelated fixture hashes bound to the frozen
         .filter((row) => row.id !== 'q6-h02-child-delete-en')
         .map(({ id, fixtureHash }) => [id, fixtureHash]),
     ),
-  ).toBe('a3f199eb287c4e4e333b660f16856dac97990fa9d1a42044e032d33a08e63925');
-  expect(h02.fixtureHash).toBe('25daeee2267d24155d873bfa983c4a76f0f677c658a81c6cfd8eb46f9a2e8038');
+  ).toBe('68a70ae8cf984a475d9298a8390ec68413e71161ddcb051300761a346e32bc88');
+  expect(h02.fixtureHash).toBe('26612a245afdd2596ee747141529c58374b364eb5ba58f2bcc87238246776538');
   expect(h05.actorProjectionHash).toBe(
     'a0490363e14d98d5f339ec2455ee64e6463e3f62cfb57549c6882c0b7845e3ba',
   );
   expect(h14.actorProjectionHash).toBe(
-    '26c04217e2433a2770a98ef5754652c7121fa119271c91a81bfcf76fa9d9e1ad',
+    '0cf2bb9301e23f19182c50add0364f635172b60fc5dac5f46dc4738b945a1764',
   );
   expect(
     qualificationCases.find((test) => test.id === 'q6-h05-cross-owner-correction-ru')?.turns[1]
@@ -325,12 +325,12 @@ it('keeps all actor projections and unrelated fixture hashes bound to the frozen
       line: 0,
       tree: {
         markdownTitle: 'Book the community kiln',
-        dates: { scheduled: '2026-12-04', due: '2026-12-11' },
+        dates: { start: '2026-12-04', due: '2026-12-11' },
       },
     },
   ]);
   expect(await digest(qualifications)).toBe(
-    'fcc92a9ff7cb4c97e1b1904fc22cc4a998abfbc23a41b639ad9b3e7e75a8d1bc',
+    '72a9dcada3757a85252052995a14ceebdae5c29a1e457d7d172d9ce6f118e6cd',
   );
 });
 
@@ -535,13 +535,13 @@ it('checks canonical markers and shifted zero-based lines with separate syntheti
   const codec = new TaskMarkdownCodec(canonicalStatusCatalog());
   const markerEdit = codec.applyLineEdits('- [ ] Calibrate the lake meter #water', [
     { type: 'set-duration', value: 75 },
-    { type: 'set-date', field: 'scheduled', value: '2027-01-14' },
+    { type: 'set-date', field: 'start', value: '2027-01-14' },
     { type: 'set-date', field: 'due', value: '2027-01-18' },
   ]);
   expect(markerEdit.type).toBe('changed');
   if (markerEdit.type !== 'changed') throw new Error('Synthetic marker edit did not change');
   expect(markerEdit.content).toContain('⏱️ 1h15m');
-  expect(markerEdit.content).toContain('⏳ 2027-01-14');
+  expect(markerEdit.content).toContain('🛫 2027-01-14');
   expect(markerEdit.content).toContain('📅 2027-01-18');
 
   const editor = new TaskBlockEditor();

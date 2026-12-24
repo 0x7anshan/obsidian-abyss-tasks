@@ -26,7 +26,7 @@ it.each([
   [{ field: 'description', before: 'Draft', after: null }, 'Cleared description'],
   [{ field: 'comment', commentId: 'c', before: 'Draft', after: 'Ready' }, 'Updated comment'],
   [{ field: 'due', before: null, after: '2026-12-12' }, 'Due date set to 2026-12-12'],
-  [{ field: 'scheduled', before: '2026-12-12', after: null }, 'Cleared scheduled date'],
+  [{ field: 'start', before: '2026-12-12', after: null }, 'Cleared start date'],
   [{ field: 'time', before: null, after: '09:00' }, 'Time set to 09:00'],
   [{ field: 'duration', before: null, after: 90 }, 'Duration set to 1h30m'],
   [{ field: 'tags', before: ['#read'], after: [] }, 'Removed #read'],

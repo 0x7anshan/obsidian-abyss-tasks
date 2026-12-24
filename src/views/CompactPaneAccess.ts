@@ -74,6 +74,7 @@ export class CompactPaneAccess {
   #compactPaneOpenReason: CompactPaneOpenReason | undefined;
   #compactLeftCollapsed = false;
   #compactRightCollapsed = false;
+  #rightDetailsCollapsed = false;
   #pendingCompactPane: PendingCompactPane | undefined = undefined;
 
   readonly #options: CompactPaneAccessOptions;
@@ -135,15 +136,18 @@ export class CompactPaneAccess {
     this.close(false);
     this.#compactPaneElements?.leftButton.removeClass('is-compact-available');
     this.#compactPaneElements?.rightButton.removeClass('is-compact-available');
+    this.#compactPaneElements?.right.removeClass('is-details-collapsed');
     this.#compactPaneElements = undefined;
     this.#compactLeftCollapsed = false;
     this.#compactRightCollapsed = false;
+    this.#rightDetailsCollapsed = false;
     this.#pendingCompactPane = undefined;
   }
 
   mount(elements: CompactPaneAccessElements): void {
     configureCompactPaneElements(elements);
     this.#compactPaneElements = elements;
+    this.#revealRightDetails();
     const { layout, leftButton, rightButton } = elements;
     const toggleLeft = (): void => {
       this.#toggleCompactPane('left');
@@ -311,16 +315,54 @@ export class CompactPaneAccess {
 
   open(pane: CompactPane, moveFocus: boolean, reason: CompactPaneOpenReason = 'automatic'): void {
     const elements = this.#compactPaneElements;
-    if (elements == null || !this.#isCompactPaneCollapsed(pane) || !this.#allowsPane(pane)) {
+    if (elements == null || !this.#allowsPane(pane)) return;
+    if (!this.#isCompactPaneCollapsed(pane)) {
+      if (pane === 'right' && this.#rightShowsTaskDetails()) this.#revealRightDetails();
       return;
     }
-    const quickCapture = this.#options.captureState();
-    if (quickCapture != null && quickCapture.phase !== 'closed') {
-      if (quickCapture.isSubmitting) this.#pendingCompactPane = { pane, moveFocus, reason };
-      return;
-    }
+    if (this.#deferForQuickCapture(pane, moveFocus, reason)) return;
     this.#compactHeaderRefresh?.();
     this.#showCompactPane(elements, pane, moveFocus, reason);
+  }
+
+  #deferForQuickCapture(
+    pane: CompactPane,
+    moveFocus: boolean,
+    reason: CompactPaneOpenReason,
+  ): boolean {
+    const quickCapture = this.#options.captureState();
+    if (quickCapture == null || quickCapture.phase === 'closed') return false;
+    if (quickCapture.isSubmitting) this.#pendingCompactPane = { pane, moveFocus, reason };
+    return true;
+  }
+
+  /** Collapses docked task details after an outside click; compact overlays keep their own controls. */
+  collapseRightDetails(): boolean {
+    const elements = this.#compactPaneElements;
+    if (
+      elements == null ||
+      this.#options.mode() !== 'tasks' ||
+      this.#isCompactPaneCollapsed('right') ||
+      this.#rightDetailsCollapsed
+    )
+      return false;
+    this.#rightDetailsCollapsed = true;
+    elements.right.addClass('is-details-collapsed');
+    return true;
+  }
+
+  #rightShowsTaskDetails(): boolean {
+    return (
+      this.#options.mode() === 'tasks' ||
+      this.#options.mode() === 'statistics' ||
+      this.#projectDashboard()
+    );
+  }
+
+  #revealRightDetails(): void {
+    if (!this.#rightDetailsCollapsed) return;
+    this.#rightDetailsCollapsed = false;
+    this.#compactPaneElements?.right.removeClass('is-details-collapsed');
   }
 
   #showCompactPane(
@@ -329,6 +371,7 @@ export class CompactPaneAccess {
     moveFocus: boolean,
     reason: CompactPaneOpenReason,
   ): void {
+    if (pane === 'right' && this.#rightShowsTaskDetails()) this.#revealRightDetails();
     const activePane = pane === 'left' ? elements.left : elements.right;
     const inactivePane = pane === 'left' ? elements.right : elements.left;
     activePane.addClass('is-compact-open');

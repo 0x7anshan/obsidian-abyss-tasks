@@ -17,7 +17,7 @@ const done = p({ field: 'category', op: 'equals', value: 'done' });
 function tag(value: string): RuleAction {
   return { id: 'tag', kind: 'addTag', value };
 }
-function date(field: 'due' | 'start' | 'scheduled', mode: 'set' | 'fill', offset = 0): RuleAction {
+function date(field: 'due' | 'start', mode: 'set' | 'fill', offset = 0): RuleAction {
   return { kind: 'setDate', id: 'date', field, mode, source: { source: 'today', offset } };
 }
 function example(
@@ -57,7 +57,7 @@ export const ruleExamples: readonly RuleDefinition[] = [
     4,
     'Review waiting tasks',
     [p({ field: 'status', op: 'equals', value: '?' })],
-    [{ kind: 'stopTimer', id: 'timer' }, date('scheduled', 'fill', 3)],
+    [{ kind: 'stopTimer', id: 'timer' }, date('due', 'fill', 3)],
   ),
   example(
     5,
@@ -84,7 +84,7 @@ export const ruleExamples: readonly RuleDefinition[] = [
     7,
     'Ready for next action',
     [{ id: 'blockers', kind: 'related', relation: 'blockers', quantifier: 'all', where: done }],
-    [tag('#type/next'), date('scheduled', 'fill')],
+    [tag('#type/next'), date('due', 'fill')],
   ),
   example(
     8,
@@ -115,9 +115,9 @@ export const ruleExamples: readonly RuleDefinition[] = [
   ),
   example(
     12,
-    'Catch up scheduled tasks',
-    [active, p({ field: 'scheduled', op: 'before', value: { source: 'today' } })],
-    [date('scheduled', 'set')],
+    'Catch up overdue tasks',
+    [active, p({ field: 'due', op: 'before', value: { source: 'today' } })],
+    [date('due', 'set')],
   ),
   example(
     13,

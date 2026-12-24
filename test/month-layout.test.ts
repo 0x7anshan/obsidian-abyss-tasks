@@ -29,7 +29,7 @@ function fixture(): TaskSnapshot[] {
     }),
     task({
       title: 'Deadline marker',
-      planning: { scheduled: '2026-07-29', due: '2026-07-30' },
+      planning: { due: '2026-07-30' },
       source: { filePath: 'deadline.md', line: 5 },
     }),
     task({
@@ -39,7 +39,7 @@ function fixture(): TaskSnapshot[] {
     }),
     task({
       title: '20 compact',
-      planning: { scheduled: '2026-07-30', time: '20:00' },
+      planning: { due: '2026-07-30', time: '20:00' },
       source: { filePath: 'compact.md', line: 20 },
     }),
     task({
@@ -77,8 +77,8 @@ const expectedEntries: Array<[kind: string, title: string, slot: number]> = [
   ['span', '09 span', 0],
   ['span', '15 span', 1],
   ['timed', '20 compact', 2],
-  ['span', 'Untimed span', 3],
-  ['deadline', 'Deadline marker', 4],
+  ['plain', 'Deadline marker', 3],
+  ['span', 'Untimed span', 4],
 ];
 
 describe('layoutVisibleMonth', () => {
@@ -97,7 +97,7 @@ describe('layoutVisibleMonth', () => {
     );
     expect(dayEntries(layout, '2026-07-31')).toEqual([
       ['span', '15 span', 1],
-      ['span', 'Untimed span', 3],
+      ['span', 'Untimed span', 4],
     ]);
     expect(layout.rows[0]?.slotCount).toBe(5);
     expect(layout.rows[0]?.spanRow.laneCount).toBe(5);
@@ -127,7 +127,7 @@ describe('layoutVisibleMonth', () => {
       }),
       task({
         title: 'Local morning task',
-        planning: { scheduled: '2026-07-30', time: '09:00' },
+        planning: { due: '2026-07-30', time: '09:00' },
         source: { filePath: 'local.md', line: 20 },
       }),
     ];
@@ -154,8 +154,8 @@ describe('layoutVisibleMonth', () => {
       ['timed', '20 compact', 0],
       ['span', '09 span', 1],
       ['span', '15 span', 2],
-      ['span', 'Untimed span', 3],
-      ['deadline', 'Deadline marker', 4],
+      ['plain', 'Deadline marker', 3],
+      ['span', 'Untimed span', 4],
     ]);
     expect(source.planning.time).toBe('20:00');
   });

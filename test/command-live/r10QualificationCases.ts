@@ -5,11 +5,11 @@ import { files, tree } from './fixtures';
 const mechanicalLog =
   '# Mechanical room log\n' +
   'The north gauge was checked before the west-wing work.\n' +
-  '- [ ] Calibrate the north pressure gauge #boiler ⏳ 2027-01-08 📅 2027-01-21\n' +
+  '- [ ] Calibrate the north pressure gauge #boiler 🛫 2027-01-08 📅 2027-01-21\n' +
   '  - [ ] Record the brass dial reading\n' +
   '\n' +
   'The west-wing inspection was copied from the service card.\n' +
-  '- [ ] Calibrate the north pressure gauge #boiler ⏳ 2027-01-10 📅 2027-01-26\n';
+  '- [ ] Calibrate the north pressure gauge #boiler 🛫 2027-01-10 📅 2027-01-26\n';
 const mechanicalControl =
   '---\nprotected: true\n---\n# Control\r\n- [ ] Untouched [unknown:: keep] #control\r\n';
 const mechanicalIndex = '# Index\r\nRetain this line exactly.\r\n';
@@ -34,7 +34,7 @@ const refinedFirstDraft = tree('Подготовить паспорт венти
 });
 const secondDraft = tree('Заказать уплотнения для коллектора', {
   tags: ['#закупки'],
-  dates: { scheduled: '2027-02-19' },
+  dates: { due: '2027-02-19' },
   children: [tree('Проверить диаметр резьбы по чертежу')],
 });
 const savedFirst = {
@@ -64,26 +64,26 @@ export const r10QualificationCases: readonly EvalCase[] = [
           trees: [
             tree('Calibrate the north pressure gauge', {
               tags: ['#boiler'],
-              dates: { scheduled: '2027-01-08', due: '2027-01-21' },
+              dates: { start: '2027-01-08', due: '2027-01-21' },
               children: [tree('Record the brass dial reading')],
               source: { path: 'records/Mechanical room.md', line: 2 },
             }),
             tree('Calibrate the north pressure gauge', {
               tags: ['#boiler'],
-              dates: { scheduled: '2027-01-10', due: '2027-01-26' },
+              dates: { start: '2027-01-10', due: '2027-01-26' },
               source: { path: 'records/Mechanical room.md', line: 6 },
             }),
           ],
           publicTrees: [
             tree('Calibrate the north pressure gauge', {
               tags: ['#boiler'],
-              dates: { scheduled: '2027-01-08', due: '2027-01-21' },
+              dates: { start: '2027-01-08', due: '2027-01-21' },
               children: [tree('Record the brass dial reading')],
               source: { path: 'records/Mechanical room.md', line: 2 },
             }),
             tree('Calibrate the north pressure gauge', {
               tags: ['#boiler'],
-              dates: { scheduled: '2027-01-10', due: '2027-01-26' },
+              dates: { start: '2027-01-10', due: '2027-01-26' },
               source: { path: 'records/Mechanical room.md', line: 6 },
             }),
           ],
@@ -104,19 +104,19 @@ export const r10QualificationCases: readonly EvalCase[] = [
           trees: [
             tree('Calibrate the north pressure gauge', {
               tags: ['#boiler'],
-              dates: { scheduled: '2027-01-15', due: '2027-01-26' },
+              dates: { start: '2027-01-15', due: '2027-01-26' },
             }),
           ],
           publicTrees: [
             tree('Calibrate the north pressure gauge', {
               tags: ['#boiler'],
-              dates: { scheduled: '2027-01-08', due: '2027-01-21' },
+              dates: { start: '2027-01-08', due: '2027-01-21' },
               children: [tree('Record the brass dial reading')],
               source: { path: 'records/Mechanical room.md', line: 2 },
             }),
             tree('Calibrate the north pressure gauge', {
               tags: ['#boiler'],
-              dates: { scheduled: '2027-01-10', due: '2027-01-26' },
+              dates: { start: '2027-01-10', due: '2027-01-26' },
               source: { path: 'records/Mechanical room.md', line: 6 },
             }),
           ],
@@ -139,13 +139,13 @@ export const r10QualificationCases: readonly EvalCase[] = [
           publicTrees: [
             tree('Calibrate the north pressure gauge', {
               tags: ['#boiler'],
-              dates: { scheduled: '2027-01-08', due: '2027-01-21' },
+              dates: { start: '2027-01-08', due: '2027-01-21' },
               children: [tree('Record the brass dial reading')],
               source: { path: 'records/Mechanical room.md', line: 2 },
             }),
             tree('Calibrate the north pressure gauge', {
               tags: ['#boiler'],
-              dates: { scheduled: '2027-01-15', due: '2027-01-26' },
+              dates: { start: '2027-01-15', due: '2027-01-26' },
               source: { path: 'records/Mechanical room.md', line: 6 },
             }),
           ],
@@ -159,11 +159,11 @@ export const r10QualificationCases: readonly EvalCase[] = [
             'records/Mechanical room.md':
               '# Mechanical room log\n' +
               'The north gauge was checked before the west-wing work.\n' +
-              '- [ ] Calibrate the north pressure gauge #boiler ⏳ 2027-01-08 📅 2027-01-21\n' +
+              '- [ ] Calibrate the north pressure gauge #boiler 🛫 2027-01-08 📅 2027-01-21\n' +
               '  - [ ] Record the brass dial reading\n' +
               '\n' +
               'The west-wing inspection was copied from the service card.\n' +
-              '- [ ] Calibrate the north pressure gauge #boiler ⏳ 2027-01-15 📅 2027-01-26\n',
+              '- [ ] Calibrate the north pressure gauge #boiler 🛫 2027-01-15 📅 2027-01-26\n',
           },
         },
       },

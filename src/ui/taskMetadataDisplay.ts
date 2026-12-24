@@ -3,12 +3,14 @@ import { setIcon } from 'obsidian';
 import { uiText } from '../languages/messages';
 import type { TaskOccurrencePresentation } from '../task-lists/taskOccurrencePresentation';
 import {
+  effectiveTaskPlanning,
   formatDurationMinutes,
   recurrenceLabel,
   taskOccupiedDates,
   type DurationMinutes,
   type LocalDate,
   type TaskPlanning,
+  type TaskStatus,
 } from '../tasks';
 import { recurrenceBadgeInput, renderRecurrenceBadge } from './recurrence/renderRecurrenceBadge';
 import { renderSourceNoteContent, renderTaskTagContent } from './taskMetadataContent';
@@ -21,6 +23,7 @@ export interface TaskDateDisplayOptions {
 }
 export interface TaskMetadataDisplay {
   readonly planning: TaskPlanning;
+  readonly status?: TaskStatus;
   readonly tags: readonly string[];
   readonly sourcePath?: string;
   readonly recurrence?: string;
@@ -42,31 +45,34 @@ export interface TaskMetadataDisplayMount {
 export function taskDisplayDates(
   planning: TaskPlanning,
   occurrence?: Pick<TaskOccurrencePresentation, 'displayDate' | 'interval' | 'dateRoles'>,
+  status?: TaskStatus,
 ): {
   readonly date: LocalDate | undefined;
   readonly interval: TaskOccurrencePresentation['interval'];
 } {
-  const date = occurrence?.displayDate ?? planning.due ?? planning.scheduled ?? planning.start;
+  const effective = status === 'done' ? effectiveTaskPlanning(status, planning) : planning;
+  const date = occurrence?.displayDate ?? effective.due ?? effective.start;
   if (occurrence?.interval !== undefined) return { date, interval: occurrence.interval };
   if (occurrence?.dateRoles !== undefined) return { date, interval: undefined };
-  const occupied = taskOccupiedDates(planning);
+  const occupied = taskOccupiedDates(effective);
   return { date, interval: occupied.kind === 'interval' ? occupied : undefined };
 }
 export function renderTaskDateMetadata(
   host: HTMLElement,
-  task: { planning: TaskPlanning },
+  task: { planning: TaskPlanning; status?: TaskStatus },
   dates: ReturnType<typeof taskDisplayDates>,
   options: TaskDateDisplayOptions & { readonly suppressToday: boolean },
 ): ReadonlyMap<string, HTMLElement> {
-  if (options.completePlanning === true)
-    return renderCompletePlanning(host, task.planning, options);
+  const planning =
+    task.status === 'done' ? effectiveTaskPlanning(task.status, task.planning) : task.planning;
+  if (options.completePlanning === true) return renderCompletePlanning(host, planning, options);
   const values = new Map<string, HTMLElement>();
   const { date, interval } = dates;
-  const time = task.planning.time;
+  const time = planning.time;
   const renderDate = (host: HTMLElement, value: LocalDate, showIcon = true): void => {
     const element = renderDateFilterPart(host, value, options, showIcon);
-    for (const key of ['due', 'scheduled', 'start'] as const)
-      if (task.planning[key] === value) values.set(`${key}:${value}`, element);
+    for (const key of ['due', 'start'] as const)
+      if (planning[key] === value) values.set(`${key}:${value}`, element);
   };
   const renderTime = (host: HTMLElement, value: string, className: string): void => {
     values.set(`time:${value}`, renderTimeFilterPart(host, value, className, options));
@@ -120,7 +126,7 @@ function renderCompletePlanning(
   options: TaskDateDisplayOptions,
 ): ReadonlyMap<string, HTMLElement> {
   const values = new Map<string, HTMLElement>();
-  for (const role of ['start', 'scheduled', 'due'] as const) {
+  for (const role of ['start', 'due'] as const) {
     const date = planning[role];
     if (date === undefined) continue;
     const chip = host.createSpan({ cls: 'abyss-task-date' });
@@ -255,7 +261,7 @@ class MetadataDisplay implements TaskMetadataDisplayMount {
       this.values.set(`recurrence:${rule ?? ''}`, this.recurrenceValue);
   }
   private updateDates(next: TaskMetadataDisplay): void {
-    const dates = taskDisplayDates(next.planning);
+    const dates = taskDisplayDates(next.planning, undefined, next.status);
     const options = this.options;
     const key = JSON.stringify([
       next.planning,

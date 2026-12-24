@@ -309,7 +309,6 @@ it('preserves populated tree metadata, entry order, copy witnesses, links and cl
     dates: {
       created: '2026-01-01',
       start: '2026-02-01',
-      scheduled: '2026-02-02',
       due: '2026-02-03',
       completion: '2026-02-04',
       cancelled: '2026-02-05',

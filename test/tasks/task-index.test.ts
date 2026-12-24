@@ -971,7 +971,7 @@ describe('TaskIndex lifecycle and events', () => {
       title: 'Child 🌐 docs',
       markdownTitle: 'Child [docs](https://example.com)',
       status: 'done',
-      planning: { scheduled: '2026-07-11' },
+      planning: { due: '2026-07-11' },
       tags: ['#child'],
       comments: [{ text: 'plain child comment' }],
     });

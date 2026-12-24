@@ -491,7 +491,7 @@ it.each(['keep', 'delete'] as const)(
       policy === 'keep'
         ? [
             { due: '2026-08-03', status: 'open' },
-            { due: '2026-08-02', status: 'done' },
+            { due: '2026-08-01', status: 'done' },
             { due: '2026-08-01', status: 'done' },
           ]
         : [{ due: '2026-08-03', status: 'open' }],

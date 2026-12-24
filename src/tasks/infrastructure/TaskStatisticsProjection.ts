@@ -41,7 +41,6 @@ const DATE_FIELDS: ReadonlyArray<TaskStatisticsDateIssue['field']> = [
   'completion',
   'cancelled',
   'due',
-  'scheduled',
   'start',
 ];
 
@@ -87,7 +86,7 @@ function projectNodeEvidence(
 ): TaskStatus {
   const dates = taskLineDateEvidence(markdown);
   for (const field of DATE_FIELDS) {
-    const evidence = dates.get(field);
+    const evidence = dates.get(field) ?? (field === 'due' ? dates.get('scheduled') : undefined);
     if (evidence === undefined) continue;
     const reason = dateIssue(evidence);
     if (reason !== undefined) context.issues.push(Object.freeze({ line, field, reason }));

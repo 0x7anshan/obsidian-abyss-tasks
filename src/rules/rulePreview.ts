@@ -189,10 +189,7 @@ class RuleSampleBuilder {
     if (s !== undefined) f.status = s.symbol;
   }
   private dates(
-    p: Extract<
-      RulePredicate,
-      { field: 'due' | 'start' | 'scheduled' | 'created' | 'completion' | 'cancelled' }
-    >,
+    p: Extract<RulePredicate, { field: 'due' | 'start' | 'created' | 'completion' | 'cancelled' }>,
     f: Sample,
   ): void {
     if (p.op === 'empty') {
@@ -325,7 +322,6 @@ class RuleSampleBuilder {
       description: 'Draft ready for review',
       due: this.options_abyssPrivate.today,
       start: this.options_abyssPrivate.today,
-      scheduled: this.options_abyssPrivate.today,
     };
     Object.assign(f, { [a.field]: values[a.field] });
   }

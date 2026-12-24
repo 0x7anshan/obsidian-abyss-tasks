@@ -141,7 +141,7 @@ function diagnostic104ThirdTurnResponse(step: number, prompt: TestPrompt) {
       return diagnostic104Append(prompt, (after) => ({
         type: 'patch',
         target: after['target'],
-        patch: { scheduled: { type: 'set', value: '2026-11-20' } },
+        patch: { due: { type: 'set', value: '2026-11-20' } },
       }));
     case 3:
       return response('finish', { state: 'ready', message: 'Prepared.' });
@@ -196,7 +196,7 @@ function assertDiagnostic104SavedInventory(
     );
     expect(savedTask).toMatchObject({
       markdownTitle: 'Calibrate the orchard gauge',
-      dates: { scheduled: '2026-11-12' },
+      dates: { due: '2026-11-12' },
       comments: [],
     });
     expect(turn.trees).toHaveLength(1);
@@ -248,7 +248,7 @@ async function assertDiagnostic104CommentPreservation(
         ) ?? false,
     ),
   ).toBe(true);
-  expect(finalTask.dates).toMatchObject({ scheduled: '2026-11-20' });
+  expect(finalTask.dates).toMatchObject({ due: '2026-11-20' });
   expect(
     finalTurn.preservation?.some(
       (pair) =>
@@ -304,7 +304,7 @@ function diagnostic101EditResponse(step: number, prompt: TestPrompt) {
       const owner = expectDefined(inspected.references?.taskReferences?.[0]);
       return response('change_task', {
         edit: owner.edit,
-        operation: { type: 'set', scheduled: '2026-11-20' },
+        operation: { type: 'set', due: '2026-11-20' },
         complete: true,
       });
     }
@@ -729,7 +729,7 @@ it.each([
     );
     expect(savedTree).toMatchObject({
       markdownTitle: 'Calibrate the orchard gauge',
-      dates: { scheduled: '2026-11-12' },
+      dates: { due: '2026-11-12' },
       comments: [],
       children: [],
       source: { path: 'a.md', line: 0 },
@@ -737,7 +737,7 @@ it.each([
     expect(turn.trees).toHaveLength(1);
     expect(turn.trees[0]).toMatchObject({
       markdownTitle: 'Calibrate the orchard gauge',
-      dates: { scheduled: '2026-11-12' },
+      dates: { due: '2026-11-12' },
       comments: [{ text: `Check the gauge ahead of spring calibration: ${url}` }],
       children: [],
     });
@@ -896,7 +896,7 @@ it('runs the canonical real agent preview/save pipeline without network and reta
         tree: {
           markdownTitle: 'Root',
           initial: {
-            scheduled: { type: 'set', value: '2026-11-11' },
+            due: { type: 'set', value: '2026-11-11' },
             time: { type: 'set', value: '10:00' },
             recurrence: { type: 'set', value: 'every week on Wednesday' },
           },
@@ -910,7 +910,7 @@ it('runs the canonical real agent preview/save pipeline without network and reta
   const trees = [
     {
       markdownTitle: 'Root',
-      dates: { scheduled: '2026-11-11' },
+      dates: { due: '2026-11-11' },
       time: '10:00',
       recurrence: 'every week on Wednesday',
       children: [],
@@ -961,7 +961,7 @@ it('runs the canonical real agent preview/save pipeline without network and reta
     ),
   ).toBe('passed');
   expect(report.physicalRequests).toBe(0);
-  expect(report.turns[1]?.after['a.md']).toContain('⏳ 2026-11-11');
+  expect(report.turns[1]?.after['a.md']).toContain('📅 2026-11-11');
   const admission = report.trace.find(
     (event) => event.kind === 'durable-journal' && JSON.stringify(event.data).includes('admitted'),
   );
@@ -1031,7 +1031,7 @@ it('runs the complete canonical scripted control through save review and public 
   expect(report.turns[2]?.publicReadback.filter((task) => task.title === 'Root')).toMatchObject([
     {
       title: 'Root',
-      dates: { scheduled: '2026-11-11' },
+      dates: { due: '2026-11-11' },
       time: '10:00',
       recurrence: 'every week on Wednesday',
     },
@@ -1102,7 +1102,7 @@ it.each([
             kind: 'create',
             after: {
               markdownTitle: 'Root',
-              dates: { scheduled: '2026-11-12' },
+              dates: { due: '2026-11-12' },
               time: '11:00',
               recurrence: 'every week on Tuesday',
             },
@@ -1276,7 +1276,7 @@ it('completes native Wednesday recurrence with the fixture placement and lifecyc
   });
   const source = '- [ ] Root ⏳ 2026-11-11 🔁 every week on Wednesday\n';
   const wanted =
-    '- [x] Root ⏳ 2026-11-11 🔁 every week on Wednesday\n- [ ] Root ⏳ 2026-11-18 🔁 every week on Wednesday\n';
+    '- [x] Root ⏳ 2026-11-11 🔁 every week on Wednesday\n- [ ] Root 🔁 every week on Wednesday 📅 2026-11-18\n';
   const { actions } = await import('./command-live/corpus');
   const report = await runCase(
     expectDefined(actions.find((test) => test.id === '050')),
@@ -1309,19 +1309,19 @@ it('completes native Wednesday recurrence with the fixture placement and lifecyc
   expect(report.turns[0]?.publicReadback.filter((t) => t.source?.path === 'a.md')).toMatchObject([
     {
       statusSymbol: ' ',
-      dates: { scheduled: '2026-11-11' },
+      dates: { due: '2026-11-11' },
       recurrence: 'every week on Wednesday',
     },
   ]);
   expect(report.turns[1]?.publicReadback.filter((t) => t.source?.path === 'a.md')).toMatchObject([
     {
       statusSymbol: 'x',
-      dates: { scheduled: '2026-11-11' },
+      dates: { due: '2026-11-11' },
       recurrence: 'every week on Wednesday',
     },
     {
       statusSymbol: ' ',
-      dates: { scheduled: '2026-11-18' },
+      dates: { due: '2026-11-18' },
       recurrence: 'every week on Wednesday',
     },
   ]);

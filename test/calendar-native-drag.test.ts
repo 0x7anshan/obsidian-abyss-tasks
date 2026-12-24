@@ -50,14 +50,13 @@ it.each([false, true])(
     expect(calendarTaskFromNativeDrag(payload.calendar.nativePayload, cloned)).toBeDefined();
     await h.commands.setTimeFromDrag(payload.calendar.nativePayload, '2026-10-07', '09:00');
     expect(await h.read('source.md')).toBe(
-      h.original.replaceAll('2026-10-10', '2026-10-07').replace('Node 🛫', 'Node ⏰ 09:00 🛫'),
+      h.original.replace('🛫 2026-10-10', '🛫 2026-10-07').replace('Node 🛫', 'Node ⏰ 09:00 🛫'),
     );
     expect(h.execute.mock.calls[0]?.[0]).toMatchObject({
       type: 'patch',
       target: payload.task.target,
       patch: {
         start: { type: 'set', value: '2026-10-07' },
-        scheduled: { type: 'set', value: '2026-10-07' },
       },
     });
     h.index.destroy();
@@ -132,7 +131,7 @@ it.each([false, true])(
       throw new Error('missing context');
     h.state.set('draggingTaskNode', payload);
     await h.commands.rescheduleFromDrag(payload.calendar.nativePayload, '2026-10-07');
-    expect(await h.read('source.md')).toBe(h.original.replaceAll('2026-10-10', '2026-10-07'));
+    expect(await h.read('source.md')).toBe(h.original.replace('🛫 2026-10-10', '🛫 2026-10-07'));
     h.index.destroy();
   },
 );
@@ -185,7 +184,7 @@ it.each(['date', 'time'] as const)(
       await commands.rescheduleFromDrag(payload.calendar.nativePayload, '2026-10-11');
     else await commands.setTimeFromDrag(payload.calendar.nativePayload, '2026-10-11', '09:00');
     expect(await h.read('source.md')).toBe(
-      `- [ ] Parent\n  - [ ] Interval${destination === 'time' ? ' ⏰ 09:00' : ''} 🛫 2026-10-09 📅 2026-10-11 ⏳ 2026-10-09\n`,
+      `- [ ] Parent\n  - [ ] Interval${destination === 'time' ? ' ⏰ 09:00' : ''} 🛫 2026-10-09 📅 2026-10-11\n`,
     );
     h.index.destroy();
   },
@@ -282,19 +281,22 @@ it('rejects native context after source exclusion without writing bytes', async 
 
 it.each(
   ['2026-10-08', '2026-10-10'].flatMap((due) => ['date', 'time'].map((lane) => ({ due, lane }))),
-)('legacy $lane drag preserves scheduled anchor and due=$due', async ({ due, lane }) => {
-  const original = `- [ ] Node ⏳ 2026-10-10 📅 ${due}\n`;
-  const h = await hierarchyHarness({ 'source.md': original, 'target.md': '- [ ] Other\n' });
-  const queries = taskQueryApi({ list: () => [h.source] });
-  const commands = new CalendarCommands({
-    tasks: { queries, execute: (command) => h.service.execute(command) },
-    queries,
-  });
-  const legacy = `${h.source.source.filePath}:::${h.source.source.line}`;
-  if (lane === 'date') await commands.rescheduleFromDrag(legacy, '2026-10-12');
-  else await commands.setTimeFromDrag(legacy, '2026-10-12', '09:00');
-  expect(await h.read('source.md')).toBe(
-    `- [ ] Node${lane === 'time' ? ' ⏰ 09:00' : ''} ⏳ 2026-10-12 📅 ${due}\n`,
-  );
-  h.index.destroy();
-});
+)(
+  'legacy $lane drag reschedules due=$due and drops the scheduled anchor',
+  async ({ due, lane }) => {
+    const original = `- [ ] Node ⏳ 2026-10-10 📅 ${due}\n`;
+    const h = await hierarchyHarness({ 'source.md': original, 'target.md': '- [ ] Other\n' });
+    const queries = taskQueryApi({ list: () => [h.source] });
+    const commands = new CalendarCommands({
+      tasks: { queries, execute: (command) => h.service.execute(command) },
+      queries,
+    });
+    const legacy = `${h.source.source.filePath}:::${h.source.source.line}`;
+    if (lane === 'date') await commands.rescheduleFromDrag(legacy, '2026-10-12');
+    else await commands.setTimeFromDrag(legacy, '2026-10-12', '09:00');
+    expect(await h.read('source.md')).toBe(
+      `- [ ] Node${lane === 'time' ? ' ⏰ 09:00' : ''} 📅 2026-10-12\n`,
+    );
+    h.index.destroy();
+  },
+);

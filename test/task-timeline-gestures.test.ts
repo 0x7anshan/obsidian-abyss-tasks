@@ -32,7 +32,6 @@ function mount(
   planning: TaskPlanning = {
     start: '2026-10-26',
     due: '2026-10-28',
-    scheduled: '2026-10-30',
   } as TaskPlanning,
 ) {
   const host = document.body.createDiv({ cls: 'abyss-center-scroll' });
@@ -81,40 +80,32 @@ function mount(
     measurementRevision: () => '',
   });
   const track = expectDefined(host.querySelector<HTMLElement>('.abyss-project-timeline-track'));
-  const scheduledTrack = expectDefined(
-    host.querySelector<HTMLElement>('.abyss-task-timeline-scheduled-track'),
-  );
-  for (const element of [track, scheduledTrack])
-    vi.spyOn(element, 'getBoundingClientRect').mockImplementation(() => {
-      const position = surface.captureScroll();
-      const offset =
-        (projectCalendarDayOrdinal('2026-10-26') as number) -
-        (projectCalendarDayOrdinal(position.viewport.window.startDay) as number);
-      const left = 100 - offset * position.viewport.dayWidth;
-      return {
-        x: left,
-        y: 100,
-        left,
-        right: left + position.viewport.trackWidth,
-        top: 100,
-        bottom: 160,
-        width: position.viewport.trackWidth,
-        height: 60,
-        toJSON: () => ({}),
-      };
-    });
+  vi.spyOn(track, 'getBoundingClientRect').mockImplementation(() => {
+    const position = surface.captureScroll();
+    const offset =
+      (projectCalendarDayOrdinal('2026-10-26') as number) -
+      (projectCalendarDayOrdinal(position.viewport.window.startDay) as number);
+    const left = 100 - offset * position.viewport.dayWidth;
+    return {
+      x: left,
+      y: 100,
+      left,
+      right: left + position.viewport.trackWidth,
+      top: 100,
+      bottom: 160,
+      width: position.viewport.trackWidth,
+      height: 60,
+      toJSON: () => ({}),
+    };
+  });
   const bar = expectDefined(
     track.querySelector<HTMLElement>(':scope > .abyss-project-timeline-bar'),
-  );
-  const scheduled = expectDefined(
-    scheduledTrack.querySelector<HTMLElement>('.abyss-project-timeline-bar'),
   );
   return {
     host,
     surface,
     track,
     bar,
-    scheduled,
     commit,
     openDates,
     inspect,
@@ -136,29 +127,21 @@ async function finish(element: HTMLElement, x = 194): Promise<void> {
   element.dispatchEvent(pointer('pointerup', x));
   await flushMicrotasks();
 }
-it.each(['range', 'scheduled'] as const)(
-  'commits one exact %s date patch through the shared pointer engine',
-  async (part) => {
-    const h = mount();
-    try {
-      const bar = part === 'scheduled' ? h.scheduled : h.bar;
-      await start(bar, part === 'scheduled' ? 244 : 130);
-      await finish(bar, part === 'scheduled' ? 308 : 194);
-      expect(h.commit).toHaveBeenCalledTimes(1);
-      expect(h.commit.mock.calls[0]?.[1]).toEqual(
-        part === 'scheduled'
-          ? { scheduled: { type: 'set', value: '2026-11-01' } }
-          : {
-              start: { type: 'set', value: '2026-10-28' },
-              due: { type: 'set', value: '2026-10-30' },
-            },
-      );
-      expect(h.inspect).not.toHaveBeenCalled();
-    } finally {
-      h.dispose();
-    }
-  },
-);
+it('commits one exact range date patch through the shared pointer engine', async () => {
+  const h = mount();
+  try {
+    await start(h.bar, 130);
+    await finish(h.bar, 194);
+    expect(h.commit).toHaveBeenCalledTimes(1);
+    expect(h.commit.mock.calls[0]?.[1]).toEqual({
+      start: { type: 'set', value: '2026-10-28' },
+      due: { type: 'set', value: '2026-10-30' },
+    });
+    expect(h.inspect).not.toHaveBeenCalled();
+  } finally {
+    h.dispose();
+  }
+});
 it('resizes Due through the visible shared end handle without moving Start', async () => {
   const h = mount();
   try {
@@ -235,7 +218,7 @@ it.each(['replacement', 'escape', 'suspend', 'destroy'] as const)(
     }
   },
 );
-it('keeps keyboard range edits separate from Scheduled and inspector activation', async () => {
+it('keeps keyboard range edits separate from inspector activation', async () => {
   const h = mount();
   try {
     h.bar.dispatchEvent(
@@ -243,13 +226,9 @@ it('keeps keyboard range edits separate from Scheduled and inspector activation'
     );
     await flushMicrotasks();
     expect(h.commit.mock.calls[0]?.[1]).toEqual({ due: { type: 'set', value: '2026-10-29' } });
-    h.scheduled.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
-    await flushMicrotasks();
-    expect(h.commit.mock.calls[1]?.[1]).toEqual({
-      scheduled: { type: 'set', value: '2026-10-29' },
-    });
     h.bar.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     expect(h.inspect).toHaveBeenCalledWith('one');
+    expect(h.commit).toHaveBeenCalledTimes(1);
   } finally {
     h.dispose();
   }
@@ -346,7 +325,7 @@ it('consumes the native click after inspector layout changes without disabling t
   }
 });
 
-it.each(['move', 'resize', 'draw', 'scheduled'] as const)(
+it.each(['move', 'resize', 'draw'] as const)(
   'finishes a %s gesture through multiple physical rebases using current calendar coordinates',
   async (part) => {
     const h = mount(part === 'draw' ? {} : undefined);
@@ -364,8 +343,7 @@ it.each(['move', 'resize', 'draw', 'scheduled'] as const)(
       frames.clear();
       for (const callback of callbacks) callback(0);
     };
-    const scheduledTrack = expectDefined(h.scheduled.parentElement);
-    for (const track of [h.track, scheduledTrack])
+    for (const track of [h.track])
       vi.spyOn(track, 'getBoundingClientRect').mockImplementation(() => {
         const width = h.surface.captureScroll().viewport.trackWidth;
         return {
@@ -380,7 +358,6 @@ it.each(['move', 'resize', 'draw', 'scheduled'] as const)(
     try {
       const targets = {
         draw: h.track,
-        scheduled: h.scheduled,
         resize: expectDefined(h.bar.querySelector<HTMLElement>('[data-timeline-part="end"]')),
         move: h.bar,
       };
@@ -413,7 +390,6 @@ it.each(['move', 'resize', 'draw', 'scheduled'] as const)(
           due: { type: 'set', value: projectCalendarDayFromOrdinal(last + 2) },
         },
         resize: { due: { type: 'set', value: end } },
-        scheduled: { scheduled: { type: 'set', value: lastDay } },
         draw: { start: { type: 'set', value: first }, due: { type: 'set', value: end } },
       };
       expect(patch).toEqual(expected[part]);

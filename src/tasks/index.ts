@@ -171,6 +171,7 @@ export { createSearchWordSegmenter } from './infrastructure/search/searchWordSeg
 
 export { normalizeCommentText } from './domain/commentText';
 
+export { effectiveTaskDue, effectiveTaskPlanning, taskDatesLocked } from './domain/taskDates';
 export {
   taskHasFutureDate,
   taskOccupiedDates,

@@ -248,7 +248,7 @@ describe.each(['panel', 'modal'] as const)('%s saved dependency frames', (surfac
       '- [ ] Root\n  - [ ] Parent\n    - [ ] First\n    - [ ] Second\n',
       'Parent',
     );
-    h.click('[aria-label="Add start or plan date"]');
+    h.click('[aria-label="Add start date"]');
     reorderRows(h.el, 1, 0, 'before');
     await flushMicrotasks(50);
     expectDefined(

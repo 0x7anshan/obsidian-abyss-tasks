@@ -72,10 +72,6 @@
     "to": ".abyss-task-card-main-row > :is(.abyss-status-marker, .abyss-status-control, .abyss-recurrence-badge)"
   },
   {
-    "from": ".abyss-chip-scheduled:not(.abyss-chip-empty),\n.abyss-chip-start:not(.abyss-chip-empty)",
-    "to": ":is(.abyss-chip-scheduled, .abyss-chip-start):not(.abyss-chip-empty)"
-  },
-  {
     "from": ".abyss-tag-dropdown-opt:hover,\n.abyss-tag-dropdown-opt.is-active",
     "to": ".abyss-tag-dropdown-opt:is(:hover, .is-active)"
   },

@@ -265,9 +265,9 @@ it('lets keyboard users traverse filtered fields and choose one without tabbing 
     down();
     expect(document.activeElement?.textContent).toBe('Start');
     down();
-    expect(document.activeElement?.textContent).toBe('Scheduled');
+    expect(document.activeElement?.textContent).toBe('Due');
     expectDefined(document.activeElement as HTMLButtonElement).click();
-    expect(view.read().when.children.slice(-1)[0]).toMatchObject({ field: 'scheduled' });
+    expect(view.read().when.children.slice(-1)[0]).toMatchObject({ field: 'due' });
   } finally {
     view.host.remove();
   }
@@ -837,10 +837,10 @@ it('keeps the fixed day and offset on reselection and preserves the date field b
       source: { source: 'fixed', day: '2027-01-02', offset: -3 },
     });
     select(view.host, 'Date source', 'task');
-    select(view.host, 'Source date field', 'scheduled');
+    select(view.host, 'Source date field', 'due');
     select(view.host, 'Date source', 'parent');
     expect(view.read().then[0]).toMatchObject({
-      source: { source: 'parent', field: 'scheduled', offset: -3 },
+      source: { source: 'parent', field: 'due', offset: -3 },
     });
   } finally {
     view.dispose();

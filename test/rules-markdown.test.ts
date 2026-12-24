@@ -106,7 +106,6 @@ describe('rule writes through the task application', () => {
   it.each<[string, string, Change]>([
     ['A', 'Better', { field: 'title', before: 'A', after: 'Better' }],
     ['A', 'A 📅 2026-08-03', { field: 'due', before: null, after: '2026-08-03' }],
-    ['A', 'A ⏳ 2026-08-03', { field: 'scheduled', before: null, after: '2026-08-03' }],
     ['A', 'A 🛫 2026-08-03', { field: 'start', before: null, after: '2026-08-03' }],
     ['A', 'A ⏰ 09:30', { field: 'time', before: null, after: '09:30' }],
     ['A', 'A ⏱️ 45m', { field: 'duration', before: null, after: 45 }],

@@ -18,6 +18,8 @@ export interface DatePickerPopoverOptions {
   readonly initialValue?: string;
   /** `returnFocus` is false for a pick made by leaving the picker, which keeps focus where it went. */
   readonly onPick: (value: string, pick: { readonly returnFocus: boolean }) => void;
+  /** Cross-field validation: return a message to keep the popover open with an inline error. */
+  readonly validate?: (value: string) => string | undefined;
   readonly onClose?: () => void;
   readonly onInvalidDraft?: () => void;
   readonly restoreFocus?: () => void;
@@ -31,6 +33,14 @@ export interface DatePickerPopoverHandle {
 }
 
 const ownerCleanups = new WeakMap<HTMLElement, () => void>();
+let datePickerErrorSequence = 0;
+
+interface DatePickerLifecycleElements {
+  readonly popover: HTMLElement;
+  readonly input: HTMLInputElement;
+  readonly error: HTMLElement;
+  readonly position: () => void;
+}
 
 class DatePickerLifecycle {
   private readonly ownerDocument_abyssPrivate: Document;
@@ -38,18 +48,25 @@ class DatePickerLifecycle {
   private readonly timerWindow_abyssPrivate: Window;
   private readonly ownershipToken_abyssPrivate: { release(): void };
   private readonly draft_abyssPrivate: SegmentedInputCommitHandle;
+  private readonly popover_abyssPrivate: HTMLElement;
+  private readonly input_abyssPrivate: HTMLInputElement;
+  private readonly error_abyssPrivate: HTMLElement;
+  private readonly position_abyssPrivate: () => void;
   private registrationTimer_abyssPrivate: number | undefined;
   private focusTimer_abyssPrivate: number | undefined;
   private blurTimer_abyssPrivate: number | undefined;
   private listening_abyssPrivate = false;
   private closed_abyssPrivate = false;
+  private validationError_abyssPrivate = false;
 
   constructor(
     private readonly options_abyssPrivate: DatePickerPopoverOptions,
-    private readonly popover_abyssPrivate: HTMLElement,
-    private readonly input_abyssPrivate: HTMLInputElement,
-    private readonly position_abyssPrivate: () => void,
+    elements: DatePickerLifecycleElements,
   ) {
+    this.popover_abyssPrivate = elements.popover;
+    this.input_abyssPrivate = elements.input;
+    this.error_abyssPrivate = elements.error;
+    this.position_abyssPrivate = elements.position;
     this.ownerDocument_abyssPrivate = options_abyssPrivate.owner.ownerDocument;
     this.ownerWindow_abyssPrivate = this.ownerDocument_abyssPrivate.defaultView;
     this.timerWindow_abyssPrivate = this.ownerWindow_abyssPrivate ?? activeWindow;
@@ -59,8 +76,8 @@ class DatePickerLifecycle {
       blocksShortcuts: true,
     });
     this.draft_abyssPrivate = bindSegmentedInputCommit({
-      input: input_abyssPrivate,
-      boundary: popover_abyssPrivate,
+      input: this.input_abyssPrivate,
+      boundary: this.popover_abyssPrivate,
       commit: (reason) => {
         this.commitDraft_abyssPrivate(reason);
       },
@@ -72,6 +89,7 @@ class DatePickerLifecycle {
     this.ownerWindow_abyssPrivate?.addEventListener('resize', this.position_abyssPrivate);
     this.ownerDocument_abyssPrivate.addEventListener('scroll', this.position_abyssPrivate, true);
     this.input_abyssPrivate.addEventListener('blur', this.onBlur_abyssPrivate);
+    this.input_abyssPrivate.addEventListener('input', this.onInput_abyssPrivate);
     this.registrationTimer_abyssPrivate = this.setTimer_abyssPrivate(
       this.beginListening_abyssPrivate,
       0,
@@ -102,8 +120,30 @@ class DatePickerLifecycle {
       return;
     }
     this.draft_abyssPrivate.flush();
+    if (this.validationError_abyssPrivate) return;
     this.cleanup_abyssPrivate();
   };
+
+  private readonly onInput_abyssPrivate = (): void => {
+    this.clearValidationError_abyssPrivate();
+  };
+
+  private showValidationError_abyssPrivate(message: string): void {
+    this.validationError_abyssPrivate = true;
+    this.error_abyssPrivate.textContent = message;
+    this.error_abyssPrivate.hidden = false;
+    this.input_abyssPrivate.setAttribute('aria-invalid', 'true');
+    this.position_abyssPrivate();
+  }
+
+  private clearValidationError_abyssPrivate(): void {
+    if (!this.validationError_abyssPrivate && this.error_abyssPrivate.hidden === true) return;
+    this.validationError_abyssPrivate = false;
+    this.error_abyssPrivate.textContent = '';
+    this.error_abyssPrivate.hidden = true;
+    this.input_abyssPrivate.removeAttribute('aria-invalid');
+    this.position_abyssPrivate();
+  }
 
   private readonly onKeyDown_abyssPrivate = (event: KeyboardEvent): void => {
     if (isImeOwnedEvent(event)) return;
@@ -126,6 +166,12 @@ class DatePickerLifecycle {
   private commitDraft_abyssPrivate(reason: SegmentedCommitReason): void {
     if (this.closed_abyssPrivate || !this.validDraft_abyssPrivate()) return;
     const value = this.input_abyssPrivate.value;
+    const message = this.options_abyssPrivate.validate?.(value);
+    if (message !== undefined) {
+      this.showValidationError_abyssPrivate(message);
+      return;
+    }
+    this.clearValidationError_abyssPrivate();
     // Enter and a native change close as a change always has; leaving the picker keeps focus where
     // the user sent it.
     const returnFocus = reason === 'change' || reason === 'enter';
@@ -146,9 +192,16 @@ class DatePickerLifecycle {
   private flush_abyssPrivate(): 'ready' | 'blocked' {
     if (this.closed_abyssPrivate) return 'ready';
     if (!this.validDraft_abyssPrivate()) return 'blocked';
-    if (this.input_abyssPrivate.value !== (this.options_abyssPrivate.initialValue ?? ''))
+    const value = this.input_abyssPrivate.value;
+    if (value !== (this.options_abyssPrivate.initialValue ?? '')) {
+      const message = this.options_abyssPrivate.validate?.(value);
+      if (message !== undefined) {
+        this.showValidationError_abyssPrivate(message);
+        return 'blocked';
+      }
+      this.clearValidationError_abyssPrivate();
       this.commitDraft_abyssPrivate('flush');
-    else this.cleanup_abyssPrivate(false);
+    } else this.cleanup_abyssPrivate(false);
     return 'ready';
   }
 
@@ -158,7 +211,7 @@ class DatePickerLifecycle {
     this.blurTimer_abyssPrivate = this.setTimer_abyssPrivate(() => {
       this.blurTimer_abyssPrivate = undefined;
       if (this.options_abyssPrivate.onInvalidDraft !== undefined) this.flush_abyssPrivate();
-      else this.cleanup_abyssPrivate(false);
+      else if (!this.validationError_abyssPrivate) this.cleanup_abyssPrivate(false);
     }, 200);
   };
 
@@ -209,6 +262,7 @@ class DatePickerLifecycle {
   }
 
   private removeListeners_abyssPrivate(): void {
+    this.input_abyssPrivate.removeEventListener('input', this.onInput_abyssPrivate);
     if (this.listening_abyssPrivate) {
       this.ownerDocument_abyssPrivate.removeEventListener(
         'mousedown',
@@ -246,6 +300,12 @@ export function showDatePickerPopover(options: DatePickerPopoverOptions): DatePi
   input.type = 'date';
   input.setAttribute('aria-label', uiText('setDateLabel'));
   input.value = options.initialValue ?? '';
+  const error = popover.createDiv({
+    cls: 'abyss-popover-error',
+    attr: { id: `abyss-date-picker-error-${++datePickerErrorSequence}`, role: 'alert' },
+  });
+  error.hidden = true;
+  input.setAttribute('aria-describedby', error.id);
 
   const position = (): void => {
     const boundary =
@@ -277,5 +337,5 @@ export function showDatePickerPopover(options: DatePickerPopoverOptions): DatePi
   };
   position();
 
-  return new DatePickerLifecycle(options, popover, input, position).mount();
+  return new DatePickerLifecycle(options, { popover, input, error, position }).mount();
 }

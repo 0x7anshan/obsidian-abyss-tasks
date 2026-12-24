@@ -141,7 +141,7 @@ it.each([false, true])(
     };
     const mount = mountTaskMetadataDisplay(
       host,
-      { planning: { scheduled: localDate('2026-11-08') }, tags: ['#stable'], sourcePath: 'a.md' },
+      { planning: { due: localDate('2026-11-08') }, tags: ['#stable'], sourcePath: 'a.md' },
       options,
     );
     const tag = expectDefined(host.querySelector<HTMLElement>('.abyss-task-tag'));
@@ -149,7 +149,7 @@ it.each([false, true])(
     tag.tabIndex = 0;
     tag.focus();
     mount.update(
-      { planning: { scheduled: localDate('2026-11-09') }, tags: ['#stable'], sourcePath: 'a.md' },
+      { planning: { due: localDate('2026-11-09') }, tags: ['#stable'], sourcePath: 'a.md' },
       options,
     );
     expect(host.querySelector('.abyss-task-tag')).toBe(tag);

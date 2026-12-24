@@ -30,7 +30,6 @@ export interface TaskPatch {
   readonly markdownTitle?: FieldUpdate<string>;
   readonly priority?: FieldUpdate<TaskPriority>;
   readonly due?: FieldUpdate<LocalDate>;
-  readonly scheduled?: FieldUpdate<LocalDate>;
   readonly start?: FieldUpdate<LocalDate>;
   readonly time?: FieldUpdate<LocalTime>;
   readonly duration?: FieldUpdate<DurationMinutes>;

@@ -316,11 +316,11 @@ function orchardResearchEvidence(text: string, owner = 'Calibrate the orchard ga
   return {
     ...base([
       tree(owner, {
-        dates: { scheduled: '2026-11-12' },
+        dates: { due: '2026-11-12' },
         comments: [{ text }],
       }),
     ]),
-    publicTrees: [tree('Calibrate the orchard gauge', { dates: { scheduled: '2026-11-12' } })],
+    publicTrees: [tree('Calibrate the orchard gauge', { dates: { due: '2026-11-12' } })],
     taskSources: [{ path: 'a.md', line: 0, kind: 'edit', basisValid: true }],
     proposalKinds: ['task'],
     research: [{ invocation: 1, query: orchardSource, sources: [orchardSource] }],
@@ -393,14 +393,14 @@ it('rejects overlong, contradictory, wrong-source and wrong-owner 104 research c
 it('requires the previous 104 pending comment bytes to survive its date-only edit', () => {
   const dateEdit = expectDefined(diagnostic104().turns[2]).expect;
   const prior = tree('Calibrate the orchard gauge', {
-    dates: { scheduled: '2026-11-12' },
+    dates: { due: '2026-11-12' },
     target: 'task-target',
     comments: [
       { target: 'comment-target', parentTarget: 'task-target', text: longFaithfulOrchardComment },
     ],
   });
   const edited = tree('Calibrate the orchard gauge', {
-    dates: { scheduled: '2026-11-20' },
+    dates: { due: '2026-11-20' },
     target: 'task-target',
     comments: [
       { target: 'comment-target', parentTarget: 'task-target', text: longFaithfulOrchardComment },
@@ -408,14 +408,12 @@ it('requires the previous 104 pending comment bytes to survive its date-only edi
   });
   const evidence = {
     ...base([edited]),
-    publicTrees: [tree('Calibrate the orchard gauge', { dates: { scheduled: '2026-11-12' } })],
+    publicTrees: [tree('Calibrate the orchard gauge', { dates: { due: '2026-11-12' } })],
     previousTaskContinuity: true,
     taskSources: [{ path: 'a.md', line: 0, kind: 'edit', basisValid: true }],
     proposalKinds: ['task'],
     writeCount: 0,
-    preservation: [
-      { before: prior, after: edited, requested: { dates: { scheduled: '2026-11-20' } } },
-    ],
+    preservation: [{ before: prior, after: edited, requested: { dates: { due: '2026-11-20' } } }],
   };
   expect(evaluateTurn(dateEdit, evidence)).toEqual([]);
   const rewritten = structuredClone(evidence);

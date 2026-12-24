@@ -53,7 +53,6 @@ const taskShape = {
   dates: z.object({
     created: text.exactOptional(),
     start: text.exactOptional(),
-    scheduled: text.exactOptional(),
     due: text.exactOptional(),
     completion: text.exactOptional(),
     cancelled: text.exactOptional(),

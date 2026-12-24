@@ -125,8 +125,8 @@ function fieldPatch(intent: RuleIntent): TaskPatch | undefined {
   if (intent.field === 'priority') return { priority: { type: 'set', value: intent.after } };
   if (intent.field === 'time') return { time: field(intent.after, localTime) };
   if (intent.field === 'duration') return { duration: field(intent.after, durationMinutes) };
-  if (intent.field === 'due' || intent.field === 'scheduled' || intent.field === 'start')
-    return { [intent.field]: field(intent.after, localDate) };
+  if (intent.field === 'start') return { start: field(intent.after, localDate) };
+  if (intent.field === 'due') return { due: field(intent.after, localDate) };
   return undefined;
 }
 function commandFor(
@@ -157,7 +157,6 @@ const readField: Record<RuleIntent['field'], (node: Node, comment?: CommentRef) 
   tags: (n) => n.tags,
   start: (n) => n.planning.start ?? null,
   due: (n) => n.planning.due ?? null,
-  scheduled: (n) => n.planning.scheduled ?? null,
   duration: (n) => n.planning.duration ?? null,
   time: (n) => n.planning.time ?? null,
   comment: (node, comment) =>

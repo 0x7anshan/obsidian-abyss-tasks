@@ -13,7 +13,6 @@ const fields: readonly Field[] = [
   'description',
   'priority',
   'due',
-  'scheduled',
   'start',
   'time',
   'durationMinutes',
@@ -44,8 +43,8 @@ function locate(tree: TaskTreeV1 | null, target: string): Located | undefined {
   return undefined;
 }
 function fieldValue(node: TaskTreeV1, field: Field): unknown {
-  if (field === 'start' || field === 'scheduled' || field === 'due')
-    return node.dates[field] ?? null;
+  if (field === 'start') return node.dates.start ?? null;
+  if (field === 'due' || field === 'scheduled') return node.dates.due ?? null;
   return node[field] ?? null;
 }
 function fieldChanges(before: TaskTreeV1, after: TaskTreeV1, wanted: readonly Field[]): object[] {

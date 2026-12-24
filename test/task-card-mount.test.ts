@@ -1244,32 +1244,28 @@ it.each([false, true])(
   },
 );
 
-it.each(['due', 'scheduled'] as const)(
-  'keeps Today time visible and filterable for %s membership',
-  (field) => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date(2026, 6, 13, 12));
-    const h = renderer();
-    h.state.set('selectedList', 'today');
-    h.settings.sourceNoteDisplay = 'never';
-    const candidate = task({
-      planning: {
-        due: field === 'due' ? '2026-07-13' : '2026-07-20',
-        ...(field === 'scheduled' ? { scheduled: '2026-07-13' } : {}),
-        time: '09:00',
-      },
-    });
-    const mount = h.subject.mount(document.body, candidate, [], {
-      selected: false,
-      showDelete: false,
-    });
-    const meta = expectDefined(mount.element.querySelector<HTMLElement>('.abyss-task-meta-right'));
-    expect(meta.textContent).toBe('09:00');
-    expectDefined(meta.querySelector<HTMLElement>('.abyss-task-date')).click();
-    expect(h.listControls.addPropertyFilter).toHaveBeenCalledWith({ type: 'time', value: '09:00' });
-    mount.destroy();
-  },
-);
+it('keeps Today time visible and filterable for a due-today task', () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date(2026, 6, 13, 12));
+  const h = renderer();
+  h.state.set('selectedList', 'today');
+  h.settings.sourceNoteDisplay = 'never';
+  const candidate = task({
+    planning: {
+      due: '2026-07-13',
+      time: '09:00',
+    },
+  });
+  const mount = h.subject.mount(document.body, candidate, [], {
+    selected: false,
+    showDelete: false,
+  });
+  const meta = expectDefined(mount.element.querySelector<HTMLElement>('.abyss-task-meta-right'));
+  expect(meta.textContent).toBe('09:00');
+  expectDefined(meta.querySelector<HTMLElement>('.abyss-task-date')).click();
+  expect(h.listControls.addPropertyFilter).toHaveBeenCalledWith({ type: 'time', value: '09:00' });
+  mount.destroy();
+});
 
 it('keeps dependency decoration inside the title on initial and retained rendering', () => {
   const h = renderer();
@@ -1552,28 +1548,28 @@ it.each([undefined, { kind: 'node' as const, completion: { kind: 'allowed' as co
 );
 
 it.each(['2026-10-06', '2026-10-12'])(
-  'renders an independent Scheduled occurrence on %s instead of the authored interval',
-  (scheduled) => {
+  'renders an independent recurrence occurrence on %s instead of the authored interval',
+  (occurrenceDate) => {
     const h = renderer();
     h.state.set('selectedList', 'upcoming');
     const original = task({
-      planning: { start: '2026-10-07', due: '2026-10-09', scheduled },
+      planning: { start: '2026-10-07', due: '2026-10-09' },
     });
     const mount = h.subject.mount(document.body, original, [], {
       selected: false,
       showDelete: false,
       occurrence: {
         kind: 'daily',
-        displayDate: localDate(scheduled),
-        dateRoles: ['scheduled'],
+        displayDate: localDate(occurrenceDate),
+        dateRoles: ['due'],
         completion: { kind: 'allowed' },
       },
     });
-    expect(mount.element.querySelector('.abyss-task-date')?.textContent).toBe(scheduled);
+    expect(mount.element.querySelector('.abyss-task-date')?.textContent).toBe(occurrenceDate);
     expectDefined(mount.element.querySelector<HTMLElement>('.abyss-task-date-part')).click();
     expect(h.listControls.addPropertyFilter).toHaveBeenCalledWith({
       type: 'date',
-      value: scheduled,
+      value: occurrenceDate,
     });
     expect(mount.element.querySelector('.abyss-status-marker--continuation')).toBeNull();
     expectDefined(mount.element.querySelector<HTMLElement>('[role=checkbox]')).click();

@@ -3,7 +3,6 @@ import type { LocalDate } from '../domain/types';
 
 interface CalendarPlanning {
   readonly start?: LocalDate;
-  readonly scheduled?: LocalDate;
   readonly due?: LocalDate;
 }
 

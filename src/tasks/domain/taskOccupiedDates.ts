@@ -1,6 +1,6 @@
 import type { LocalDate, TaskPlanning } from './types';
 
-export type TaskDateRole = 'start' | 'scheduled' | 'due';
+export type TaskDateRole = 'start' | 'due';
 interface TaskOccupiedPoint {
   readonly date: LocalDate;
   readonly roles: readonly TaskDateRole[];
@@ -20,7 +20,7 @@ export function taskOccupiedDates(planning: TaskPlanning): TaskOccupiedDates {
   if (planning.start !== undefined && planning.due !== undefined && planning.start <= planning.due)
     return { kind: 'interval', start: planning.start, due: planning.due };
   const points = new Map<LocalDate, TaskDateRole[]>();
-  for (const role of ['start', 'scheduled', 'due'] as const) {
+  for (const role of ['start', 'due'] as const) {
     const date = planning[role];
     if (date === undefined) continue;
     const roles = points.get(date) ?? [];
@@ -63,16 +63,11 @@ export function taskTodayOccurrence(
     };
   if (planning.due !== undefined && planning.due < today)
     return { category: 'overdue', displayDate: planning.due, completion: { kind: 'allowed' } };
-  if (
-    planning.scheduled === today ||
-    (occupied.kind === 'points' && occupied.points.some(({ date }) => date === today))
-  )
+  if (occupied.kind === 'points' && occupied.points.some(({ date }) => date === today))
     return { category: 'today', displayDate: today, completion: { kind: 'allowed' } };
   return undefined;
 }
 
 export function taskHasFutureDate(planning: TaskPlanning, today: LocalDate): boolean {
-  return [planning.start, planning.scheduled, planning.due].some(
-    (date) => date !== undefined && date > today,
-  );
+  return [planning.start, planning.due].some((date) => date !== undefined && date > today);
 }

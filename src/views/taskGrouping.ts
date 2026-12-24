@@ -5,7 +5,7 @@ import { tagComparisonKey } from '../markdown/tagSyntax';
 import type { StatusRegistry } from '../status/StatusRegistry';
 import type { TaskLinkValue, TaskLinkValues } from '../task-lists/taskLinkValues';
 import { taskListDate } from '../task-lists/todayTaskCategory';
-import type { TaskSnapshot, TaskStatusType } from '../tasks';
+import { effectiveTaskDue, type TaskSnapshot, type TaskStatusType } from '../tasks';
 
 const PRIORITY_LABELS: Record<string, string> = {
   get A() {
@@ -42,8 +42,8 @@ function compareNullableLast(a: string, b: string): number {
 }
 
 function compareByDate(a: TaskSnapshot, b: TaskSnapshot): number {
-  const da = a.planning.due ?? a.planning.scheduled ?? a.planning.start ?? '';
-  const db = b.planning.due ?? b.planning.scheduled ?? b.planning.start ?? '';
+  const da = effectiveTaskDue(a) ?? a.planning.start ?? '';
+  const db = effectiveTaskDue(b) ?? b.planning.start ?? '';
   const dateCmp = compareNullableLast(da, db);
   if (dateCmp !== 0) return dateCmp;
   const ta = a.planning.time ?? '';

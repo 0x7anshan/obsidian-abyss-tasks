@@ -10,6 +10,7 @@ import type {
   TaskContentOperationV1,
   TaskContentReceiptV1,
   TaskCreateTreeV1,
+  TaskPatchV1,
   TaskTreePageV1,
   TaskTreeV1,
 } from '../../api';
@@ -31,6 +32,7 @@ import {
   type TaskHierarchyPreparationApi,
   type TaskNodeRef,
   type TaskNodeSnapshot,
+  type TaskPatch,
   type TaskSnapshot,
   type TaskSourceCopy,
   type TaskStatusRule,
@@ -272,7 +274,15 @@ interface PlanInput {
   readonly release?: () => void;
   readonly destination?: ContentPlanV1['destination'];
 }
+type ContentSelectionField = keyof TaskPatchV1 | 'description';
+type NativeSelectionField = keyof TaskPatch | 'description';
 /** One client owns transient plans. Native preparations alone retain source/candidate authority. */
+function normalizeFieldSelection(field: ContentSelectionField): NativeSelectionField {
+  if (field === 'durationMinutes') return 'duration';
+  if (field === 'scheduled') return 'due';
+  return field;
+}
+
 export class TaskContentApi {
   private readonly versions_abyssPrivate = new Map<string, Version>();
   private readonly reader_abyssPrivate: TaskTreeReader;
@@ -819,7 +829,7 @@ export class TaskContentApi {
       if (target === undefined) return undefined;
       selections.push({
         target,
-        fields: selection.fields.map((field) => (field === 'durationMinutes' ? 'duration' : field)),
+        fields: selection.fields.map(normalizeFieldSelection),
       });
     }
     return selections;

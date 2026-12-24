@@ -37,7 +37,6 @@ function getQuoteDepth(line: string): number {
 function subtaskMetadataFields(meta: ExtractedMetadata): Partial<SubTask> {
   return {
     ...(meta.due !== undefined && { due: meta.due }),
-    ...(meta.scheduled !== undefined && { scheduled: meta.scheduled }),
     ...(meta.start !== undefined && { start: meta.start }),
     ...(meta.completion !== undefined && { completion: meta.completion }),
     ...(meta.cancelledDate !== undefined && { cancelledDate: meta.cancelledDate }),

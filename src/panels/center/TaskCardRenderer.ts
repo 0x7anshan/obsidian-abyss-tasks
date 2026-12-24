@@ -9,12 +9,14 @@ import type { EffectiveTagGroup } from '../../tags/effectiveTagGroups';
 import type { TaskOccurrencePresentation } from '../../task-lists/taskOccurrencePresentation';
 import { todayTaskCategory } from '../../task-lists/todayTaskCategory';
 import {
+  effectiveTaskDue,
   rootTaskNodeSnapshot,
   subtreeTotal,
   taskNodeAddress,
   taskNodeSourceLine,
   totalMs,
   type LocalDate,
+  type LocalTime,
   type PreparedSearchQuery,
   type SearchWordSegmenter,
   type SubtaskSnapshot,
@@ -1341,9 +1343,7 @@ export class TaskCardRenderer {
   }
 
   #searchEvidenceDate(node: TaskSelectionNode, keys: readonly string[]): LocalDate | undefined {
-    if (keys.includes('due')) return node.planning.due;
-    if (keys.includes('scheduled')) return node.planning.scheduled;
-    return undefined;
+    return keys.includes('due') ? effectiveTaskDue(node) : undefined;
   }
 
   #renderSearchMetadataValue(
@@ -1358,35 +1358,55 @@ export class TaskCardRenderer {
   ): void {
     const date = this.#searchEvidenceDate(node, value.keys);
     if (date !== undefined) {
-      wrapper.addClass('abyss-task-date');
-      const dateClass = this.#host.getDateClass(date);
-      if (dateClass !== '') wrapper.addClass(dateClass);
-      renderDateFilterPart(wrapper, date, {
-        formatDate: (value) => this.#host.formatDate(value),
-        getDateClass: (value) => this.#host.getDateClass(value),
-        onDate: (value) => {
-          this.#listControls.addPropertyFilter({ type: 'date', value });
-        },
-      });
-      this.#markFormattedSemanticValue(wrapper, '.abyss-task-date-part > span:last-child', value);
-    } else if (value.keys.includes('time') && node.planning.time !== undefined) {
-      renderTimeFilterPart(wrapper, node.planning.time, 'abyss-task-date', {
-        formatDate: (value) => this.#host.formatDate(value),
-        getDateClass: (value) => this.#host.getDateClass(value),
-        onTime: (value) => {
-          this.#listControls.addPropertyFilter({ type: 'time', value });
-        },
-      });
-      this.#markFormattedSemanticValue(wrapper, '.abyss-task-date > span:last-child', value);
-    } else {
-      if (
-        !value.recurrenceDecorated &&
-        value.keys.includes('recurrence') &&
-        node.recurrence !== undefined
-      )
-        renderRecurrenceBadge(wrapper, recurrenceBadgeInput(node.recurrence));
-      this.#markSemanticValue(wrapper.createSpan({ text: value.text }), value.text, value.search);
+      this.#renderSearchMetadataDate(wrapper, node, date, value);
+      return;
     }
+    const time = node.planning.time;
+    if (value.keys.includes('time') && time !== undefined) {
+      this.#renderSearchMetadataTime(wrapper, time, value);
+      return;
+    }
+    if (
+      !value.recurrenceDecorated &&
+      value.keys.includes('recurrence') &&
+      node.recurrence !== undefined
+    )
+      renderRecurrenceBadge(wrapper, recurrenceBadgeInput(node.recurrence));
+    this.#markSemanticValue(wrapper.createSpan({ text: value.text }), value.text, value.search);
+  }
+
+  #renderSearchMetadataDate(
+    wrapper: HTMLElement,
+    node: TaskSelectionNode,
+    date: LocalDate,
+    value: { readonly text: string; readonly search: TaskCardSearchPresentation },
+  ): void {
+    wrapper.addClass('abyss-task-date');
+    const dateClass = node.status === 'done' ? '' : this.#host.getDateClass(date);
+    if (dateClass !== '') wrapper.addClass(dateClass);
+    renderDateFilterPart(wrapper, date, {
+      formatDate: (value) => this.#host.formatDate(value),
+      getDateClass: (value) => this.#host.getDateClass(value),
+      onDate: (value) => {
+        this.#listControls.addPropertyFilter({ type: 'date', value });
+      },
+    });
+    this.#markFormattedSemanticValue(wrapper, '.abyss-task-date-part > span:last-child', value);
+  }
+
+  #renderSearchMetadataTime(
+    wrapper: HTMLElement,
+    time: LocalTime,
+    value: { readonly text: string; readonly search: TaskCardSearchPresentation },
+  ): void {
+    renderTimeFilterPart(wrapper, time, 'abyss-task-date', {
+      formatDate: (value) => this.#host.formatDate(value),
+      getDateClass: (value) => this.#host.getDateClass(value),
+      onTime: (value) => {
+        this.#listControls.addPropertyFilter({ type: 'time', value });
+      },
+    });
+    this.#markFormattedSemanticValue(wrapper, '.abyss-task-date > span:last-child', value);
   }
 
   #markFormattedSemanticValue(
@@ -1414,14 +1434,14 @@ export class TaskCardRenderer {
   ): { readonly host: HTMLElement; readonly values: ReadonlyMap<string, HTMLElement> } | undefined {
     const node = cardMetadataNode(task, options);
     const currentTask = (): TaskSelectionNode => node;
-    const dates = taskDisplayDates(node.planning, options.occurrence);
+    const dates = taskDisplayDates(node.planning, options.occurrence, node.status);
     const tags = node.tags;
     const suppressToday = options.search?.mode !== 'search' && this.#suppressTodayMetadata(node);
     const metaRight = mainRow.createDiv({ cls: 'abyss-task-meta-right' });
     const values = renderTaskDateMetadata(metaRight, node, dates, {
       suppressToday,
       formatDate: (date) => this.#host.formatDate(date),
-      getDateClass: (date) => this.#host.getDateClass(date),
+      getDateClass: (date) => (node.status === 'done' ? '' : this.#host.getDateClass(date)),
       onDate: (date) => {
         this.#listControls.addPropertyFilter({ type: 'date', value: date });
       },

@@ -44,14 +44,14 @@ interface ProjectionInput {
   readonly reference: TaskInputReference;
   readonly candidates: readonly TaskInputCandidate[];
   readonly inspection: TaskInputInspection;
-  readonly sourcePlanning: Pick<TaskPlanning, 'due' | 'scheduled' | 'start' | 'time'>;
+  readonly sourcePlanning: Pick<TaskPlanning, 'due' | 'start' | 'time'>;
   readonly contextInitial?: TaskInputInitial;
 }
 type ContextProjectionInput = Omit<ProjectionInput, 'reference' | 'candidates'>;
 type ProjectionSource =
   | (ProjectionInput & { readonly mode: 'recognized' })
   | (ContextProjectionInput & { readonly mode: 'context'; readonly candidates: readonly never[] });
-type InputPlanning = Pick<TaskPlanning, 'due' | 'scheduled' | 'start' | 'time'>;
+type InputPlanning = Pick<TaskPlanning, 'due' | 'start' | 'time'>;
 interface Decision {
   readonly input: ProjectionSource;
   readonly suppressed: readonly TaskInputBinding[];
@@ -71,7 +71,6 @@ export function taskInputPreflightInitial(
 ): TaskInputInitial {
   const context = { ...contextInitial };
   delete context.due;
-  delete context.scheduled;
   delete context.start;
   delete context.time;
   delete context.duration;
@@ -127,7 +126,7 @@ function explicitPlanning(
   suppressed: readonly TaskInputBinding[],
 ): InputPlanning {
   const result = { ...input.sourcePlanning };
-  for (const role of ['due', 'scheduled', 'start', 'time'] as const)
+  for (const role of ['due', 'start', 'time'] as const)
     if (input.inspection.carriers.some((carrier) => carrier.role === role)) delete result[role];
   for (const carrier of input.inspection.carriers) {
     if (carrier.value === undefined || carrier.role === 'recurrence') continue;
@@ -147,7 +146,7 @@ function hasActiveExplicitDay(
   input: ProjectionSource,
   suppressed: readonly TaskInputBinding[],
 ): boolean {
-  const prefix = (['due', 'start', 'scheduled'] as const).some(
+  const prefix = (['due', 'start'] as const).some(
     (role) =>
       input.sourcePlanning[role] !== undefined && !input.state.clearedFallbacks.includes(role),
   );
@@ -276,10 +275,7 @@ function assignDay(decision: Decision, role: TaskInputDateRole): void {
   fallback(decision, role);
 }
 function hasRecurrenceContextDay(initial: TaskInputInitial): boolean {
-  return (
-    initial.recurrence?.type === 'set' &&
-    (initial.start?.type === 'set' || initial.scheduled?.type === 'set')
-  );
+  return initial.recurrence?.type === 'set' && initial.start?.type === 'set';
 }
 function hasTimeDay(decision: Decision): boolean {
   const { state } = decision.input;
@@ -288,7 +284,6 @@ function hasTimeDay(decision: Decision): boolean {
     hasRecurrenceContextDay(decision.initial) ||
     decision.days.length > 0 ||
     decision.hasExplicitDay ||
-    state.manual.scheduled !== undefined ||
     state.manual.start !== undefined
   );
 }
@@ -489,7 +484,7 @@ function assignRecurrence(decision: Decision): ReturnType<typeof projectInputRec
 }
 function projectInput(input: ProjectionSource): TaskInputProjection {
   const decision = decisionFor(input);
-  for (const role of ['due', 'scheduled', 'start'] as const) assignDay(decision, role);
+  for (const role of ['due', 'start'] as const) assignDay(decision, role);
   const clock = assignTime(decision);
   const recurrence = assignRecurrence(decision);
   if (clock !== undefined) bindNaturalTime(decision, clock);

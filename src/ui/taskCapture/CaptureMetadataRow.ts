@@ -15,6 +15,7 @@ import { showDatePickerPopover, type DatePickerPopoverHandle } from '../DatePick
 import { isImeOwnedEvent } from '../ime';
 import type { InteractionOwnershipPort } from '../interactionOwnership';
 import { showMenuAtMouseEventWithFocus } from '../nativeMenuFocus';
+import { planningDateValidationMessage } from '../planningDateValidation';
 import { runAsyncAction } from '../runAsyncAction';
 import { renderSourceNoteContent, renderTaskTagContent } from '../taskMetadataContent';
 import type { CaptureInteractionBoundary } from './CaptureInteractionBoundary';
@@ -200,7 +201,7 @@ export class CaptureMetadataRow {
     const planning = this.planning(metadata);
     const interval = taskOccupiedDates(planning).kind === 'interval';
     const referenceDate = captureReferenceDate(metadata);
-    for (const role of ['due', 'scheduled', 'start'] as const) {
+    for (const role of ['due', 'start'] as const) {
       const value = planning[role];
       if (value === undefined) continue;
       const chip = this.use(keys, disabled, `date:${role}`, { removable: true, actionable: true });
@@ -219,11 +220,7 @@ export class CaptureMetadataRow {
       };
       chip.dismiss = { type: 'dismiss', role };
     }
-    const timeClass = this.dateClass(
-      planning.due ?? planning.scheduled ?? planning.start,
-      referenceDate,
-      interval,
-    );
+    const timeClass = this.dateClass(planning.due ?? planning.start, referenceDate, interval);
     this.renderTime(keys, disabled, planning.time, timeClass);
   }
   private dateClass(
@@ -241,7 +238,7 @@ export class CaptureMetadataRow {
     if (!this.showLegacyPlanning(metadata)) return {};
     const planning: Pick<TaskPlanning, DateRole | 'time'> = {};
     const initial = this.planningInitial(metadata);
-    for (const role of ['due', 'scheduled', 'start', 'time'] as const) {
+    for (const role of ['due', 'start', 'time'] as const) {
       const patch = initial?.[role];
       if (patch?.type === 'set') Object.assign(planning, { [role]: patch.value });
     }
@@ -476,6 +473,12 @@ export class CaptureMetadataRow {
             this.element),
       anchor,
       ...(initialValue === undefined ? {} : { initialValue }),
+      validate: (value) => {
+        const metadata = this.options.controller.snapshot().metadata;
+        return metadata === undefined
+          ? undefined
+          : planningDateValidationMessage(this.planning(metadata), role, value);
+      },
       ...(this.options.interactionOwnership === undefined
         ? {}
         : { interactionOwnership: this.options.interactionOwnership }),

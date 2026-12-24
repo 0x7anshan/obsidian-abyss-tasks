@@ -253,7 +253,7 @@ class DailyRows implements TaskListRows<TaskSearchOccurrence> {
               dateRoles:
                 occupied.kind === 'points'
                   ? (occupied.points.find((p) => p.date === date)?.roles ?? [])
-                  : ['scheduled'],
+                  : [],
             }),
         completion: taskOccurrenceCompletion(record.planning, date),
       },
@@ -569,13 +569,7 @@ function dailyDateRanges(record: TaskOrganizationRecord): Array<{ from: number; 
   const occupied = taskOccupiedDates(record.planning);
   if (occupied.kind === 'points')
     return occupied.points.map((p) => ({ from: ordinal(p.date), to: ordinal(p.date) }));
-  const ranges = [{ from: ordinal(occupied.start), to: ordinal(occupied.due) }];
-  const scheduled = record.planning.scheduled;
-  if (scheduled !== undefined && (scheduled < occupied.start || scheduled > occupied.due)) {
-    const day = ordinal(scheduled);
-    ranges.push({ from: day, to: day });
-  }
-  return ranges;
+  return [{ from: ordinal(occupied.start), to: ordinal(occupied.due) }];
 }
 function* dailyDescriptors(
   input: TaskDailyRowsInput,

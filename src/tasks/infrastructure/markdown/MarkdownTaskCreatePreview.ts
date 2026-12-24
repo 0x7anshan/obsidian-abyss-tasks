@@ -10,10 +10,9 @@ import { createTaskBlock, readTaskCreateContext } from './createTaskBlock';
 import type { ParsedTaskLine, TaskMarkdownCodec } from './TaskMarkdownCodec';
 
 function planning(parsed: ParsedTaskLine): TaskPlanning {
-  const { due, scheduled, start, time, duration } = parsed.planning;
+  const { due, start, time, duration } = parsed.planning;
   return {
     ...(due === undefined ? {} : { due: localDate(due) }),
-    ...(scheduled === undefined ? {} : { scheduled: localDate(scheduled) }),
     ...(start === undefined ? {} : { start: localDate(start) }),
     ...(time === undefined ? {} : { time: localTime(time) }),
     ...(duration === undefined ? {} : { duration: durationMinutes(duration) }),
@@ -23,10 +22,9 @@ function planning(parsed: ParsedTaskLine): TaskPlanning {
 function sourcePlanning(
   parsed: ParsedTaskLine,
 ): Extract<TaskCreatePreview, { type: 'valid' }>['sourcePlanning'] {
-  const { due, scheduled, start, time } = planning(parsed);
+  const { due, start, time } = planning(parsed);
   return {
     ...(due === undefined ? {} : { due }),
-    ...(scheduled === undefined ? {} : { scheduled }),
     ...(start === undefined ? {} : { start }),
     ...(time === undefined ? {} : { time }),
   };

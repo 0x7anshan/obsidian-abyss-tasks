@@ -162,7 +162,7 @@ describe('bounded exact search projections', () => {
     ]);
     expect(found.map((item) => item.planning)).toEqual([
       { due: '2026-10-09' },
-      { scheduled: '2026-10-08' },
+      { due: '2026-10-08' },
       { due: '2026-10-07' },
       {},
     ]);
@@ -193,11 +193,11 @@ describe('bounded exact search projections', () => {
     Reflect.set(child.address.childLines, 0, 999);
     const fresh = (await records(index, { scope: 'nodes' })).flatMap((batch) => batch.items);
     expect(fresh[1]).toMatchObject({
-      planning: { scheduled: '2026-10-08' },
+      planning: { due: '2026-10-08' },
       tags: ['#child'],
       treeTags: ['#child', '#deep'],
     });
-    expect(fresh[1]?.planning).not.toHaveProperty('due');
+    expect(fresh[1]?.planning).toEqual({ due: '2026-10-08' });
     expect(fresh[1]?.address.childLines).toEqual([1]);
     expect(JSON.stringify(fresh)).not.toMatch(/originalBlock|revision/);
   });

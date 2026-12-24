@@ -31,11 +31,15 @@ function addEntry(
 ): void {
   if (bucket === undefined || bucket.keys.has(occurrence.key)) return;
   bucket.keys.add(occurrence.key);
+  const completion =
+    occurrence.kind === 'materialized' && occurrence.source.node.status === 'done'
+      ? { kind: 'allowed' as const }
+      : taskOccurrenceCompletion(occurrence.planning, date);
   bucket.entries.push(
     Object.freeze({
       occurrence,
       key: occurrence.key,
-      completion: Object.freeze(taskOccurrenceCompletion(occurrence.planning, date)),
+      completion: Object.freeze(completion),
     }),
   );
 }

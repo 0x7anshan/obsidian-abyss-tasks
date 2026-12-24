@@ -137,7 +137,6 @@ describe('CalendarSettingsTab sections', () => {
     expect(tab.containerEl.textContent).toContain('Add created date');
     expect(tab.containerEl.textContent).toContain('Add completion date');
     expect(tab.containerEl.textContent).toContain('New occurrence placement');
-    expect(tab.containerEl.textContent).toContain('Remove scheduled date');
   });
 
   it('renders a Hotkeys section with one row per supported action', () => {

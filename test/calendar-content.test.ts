@@ -112,10 +112,11 @@ describe('calendarContent', () => {
   });
 
   it('forwards the recurrence policy to the projection', () => {
+    const project = vi.spyOn(calendarOccurrences, 'projectCalendarOccurrences');
     const recurring = task({
       title: 'daily',
       recurrence: 'every day',
-      planning: { due: '2026-09-21', scheduled: '2026-09-21' },
+      planning: { due: '2026-09-21' },
     });
     const queries = taskQueryApi({
       forCalendarProjection: () => ({ materialized: [], recurringSources: [source(recurring)] }),
@@ -138,8 +139,10 @@ describe('calendarContent', () => {
       view: 'week',
       date: moment('2026-09-23'),
     });
+    expect(project.mock.calls[0]?.[2]).toMatchObject({ removeScheduledDate: false });
+    expect(project.mock.calls[1]?.[2]).toMatchObject({ removeScheduledDate: true });
     expect(keep.occurrences.length).toBeGreaterThan(0);
-    expect(keep.occurrences.every((entry) => entry.planning.scheduled !== undefined)).toBe(true);
-    expect(drop.occurrences.every((entry) => entry.planning.scheduled === undefined)).toBe(true);
+    expect(keep.occurrences).toEqual(drop.occurrences);
+    expect(JSON.stringify(keep.occurrences)).not.toContain('"scheduled"');
   });
 });

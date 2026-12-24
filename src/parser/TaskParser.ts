@@ -95,7 +95,7 @@ const FMT_PREFIX_RE = /^([\s>]*-\s\[[^\]]\]\s)/u;
  * Rewrite a raw task line so its metadata emojis appear in the canonical order
  * used by the Tasks plugin, with our ⏰ time marker first among all metadata.
  *
- * Canonical order: title · #tags · ⏰ · priority · 🔁 · 🛫 · ⏳ · 📅 · ❌ · ✅
+ * Canonical order: title · #tags · ⏰ · priority · 🔁 · 🛫 · 📅 · ❌ · ✅
  *
  * Tags are written immediately after the title text (before emoji markers) for
  * readability, but are parsed from anywhere in the line.
@@ -126,7 +126,6 @@ interface FormattedTaskFields {
   readonly recurrence: string | undefined;
   readonly createdDate: string | undefined;
   readonly startDate: string | undefined;
-  readonly scheduledDate: string | undefined;
   readonly dueDate: string | undefined;
   readonly cancelledDate: string | undefined;
   readonly doneDate: string | undefined;
@@ -150,8 +149,9 @@ function formattedTaskFields(rest: string): FormattedTaskFields {
     recurrence: nonEmptyTrimmedCapture(/🔁\s*([^📅⏳🛫✅❌⏰🔺⏫🔼🔽⏬\n]*)/u, rest),
     createdDate: firstCapture(/➕\s*(\d{4}-\d{2}-\d{2})/u, rest),
     startDate: firstCapture(/🛫\s*(\d{4}-\d{2}-\d{2})/u, rest),
-    scheduledDate: firstCapture(/⏳\s*(\d{4}-\d{2}-\d{2})/u, rest),
-    dueDate: firstCapture(/📅\s*(\d{4}-\d{2}-\d{2})/u, rest),
+    dueDate:
+      firstCapture(/📅\s*(\d{4}-\d{2}-\d{2})/u, rest) ??
+      firstCapture(/⏳\s*(\d{4}-\d{2}-\d{2})/u, rest),
     cancelledDate: firstCapture(/❌\s*(\d{4}-\d{2}-\d{2})/u, rest),
     doneDate: firstCapture(/✅\s*(\d{4}-\d{2}-\d{2})/u, rest),
     tags: Array.from(rest.matchAll(/#[\w/-]+/gu), (match) => match[0]),
@@ -186,7 +186,6 @@ function canonicalParts(title: string, fields: FormattedTaskFields): string[] {
   appendTextPart(parts, fields.recurrence, (value) => `🔁 ${value}`);
   appendTextPart(parts, fields.createdDate, (value) => `➕ ${value}`);
   appendTextPart(parts, fields.startDate, (value) => `🛫 ${value}`);
-  appendTextPart(parts, fields.scheduledDate, (value) => `⏳ ${value}`);
   appendTextPart(parts, fields.dueDate, (value) => `📅 ${value}`);
   appendTextPart(parts, fields.cancelledDate, (value) => `❌ ${value}`);
   appendTextPart(parts, fields.doneDate, (value) => `✅ ${value}`);

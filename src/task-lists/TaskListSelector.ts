@@ -3,6 +3,7 @@ import { drainCollectionSteps, stableSortSteps, type CollectionSteps } from '../
 import { sameTag, tagComparisonKey } from '../markdown/tagSyntax';
 import type { CalendarSettings, ListViewState, PropertyFilter } from '../settings/types';
 import {
+  effectiveTaskPlanning,
   localDate,
   subtreeTotal,
   taskOccupiedDates,
@@ -75,8 +76,7 @@ function matchesDate(task: TaskListValue, value: string): boolean {
   } catch {
     return false;
   }
-  if (task.planning.scheduled === date) return true;
-  const occupied = taskOccupiedDates(task.planning);
+  const occupied = taskOccupiedDates(effectiveTaskPlanning(task.status, task.planning));
   return occupied.kind === 'interval'
     ? occupied.start <= date && date <= occupied.due
     : occupied.points.some((point) => point.date === date);

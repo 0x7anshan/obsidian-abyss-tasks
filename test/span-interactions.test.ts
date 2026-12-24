@@ -107,7 +107,7 @@ describe('span interaction geometry', () => {
     vi.spyOn(second, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 0, 100, 100));
     const onBoundary = vi.fn();
     const owner = createSpanInteractionOwner();
-    const snapshot = task({ planning: { scheduled: '2026-07-06' } });
+    const snapshot = task({ planning: { due: '2026-07-06' } });
 
     attachSpanInteractions({
       source,

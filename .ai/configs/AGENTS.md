@@ -1,7 +1,7 @@
 # Abyss Tasks
 
 Tasks live in Obsidian Markdown notes. Views share the task index and issue application
-commands. Command mode, MCP and external plugins use the versioned API.
+commands. Command mode and external plugins use the versioned API.
 
 ## Before editing
 
@@ -29,8 +29,7 @@ Use pnpm. See `package.json` for individual checks and supported Node.js and pnp
 | `pnpm verify` | Run the full gate before integration |
 
 CI and pre-push select checks through `pnpm run ci`. See `tooling/verify-changes.mjs` for scope.
-See `API.md` for the public contract, `COMMAND_EVALUATION.md` for Command mode and Rules tests,
-and `MCP_EVALUATION.md` for MCP scenarios.
+See `API.md` for the public contract and `COMMAND_EVALUATION.md` for Command mode and Rules tests.
 
 ## Conventions
 
@@ -75,10 +74,11 @@ changes, test desktop and constrained widths.
 
 ## Writing and releases
 
-- Use the `humanizer` skill for user-facing prose, including PRs, commit messages and release
-  notes. Preserve verified results, compatibility limits and scope. Follow Conventional Commits
-  for commit messages and PR titles.
-- Edit `README.md` only with the user's explicit request or approval.
+- Use the `humanizer` skill for user-facing prose, including `README.md`, PRs, commit messages
+  and release notes. Preserve verified results, compatibility limits and scope. Follow
+  Conventional Commits for commit messages and PR titles.
+- Record a summary of every functional change in `README.md` as part of the change. Keep it to
+  verified behavior, compatibility limits and scope.
 - Version bumps, tags and releases require an explicit request. Use `pnpm run release` with
   the requested increment. Never tag manually. Keep the plugin ID `abyss-tasks`.
 

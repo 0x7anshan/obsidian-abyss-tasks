@@ -1361,18 +1361,16 @@ it.each(['input', 'date', 'tag'] as const)(
 );
 
 it('shows held context planning without inventing a recognized phrase', () => {
-  const h = harness({ scheduled: { type: 'set', value: localDate('2026-10-19') } });
+  const h = harness({ start: { type: 'set', value: localDate('2026-10-19') } });
   h.controller.applyMetadataAction({
     type: 'select-date',
     role: 'due',
     value: localDate('2026-10-20'),
   });
-  const scheduled = h.button('Remove scheduled date');
-  expect(scheduled.textContent).toBe('2026-10-19');
-  expect(scheduled.title).toBe(
-    'Remove scheduled date: 2026-10-19. Right-click or Shift+F10 to edit.',
-  );
-  expect(scheduled.getAttribute('aria-label')).toBe(scheduled.title);
+  const start = h.button('Remove start date');
+  expect(start.textContent).toBe('2026-10-19');
+  expect(start.title).toBe('Remove start date: 2026-10-19. Right-click or Shift+F10 to edit.');
+  expect(start.getAttribute('aria-label')).toBe(start.title);
   expect(h.controller.snapshot().metadata?.preview.type).toBe('invalid');
   h.surface.destroy();
 });
@@ -1551,49 +1549,25 @@ it('classifies real context planning before editing without freezing the input r
   h.surface.destroy();
 });
 
-it.each([
-  {
-    role: 'due' as const,
-    initial: {
-      due: { type: 'set' as const, value: localDate('2026-10-13') },
-      scheduled: { type: 'set' as const, value: localDate('2026-10-14') },
-    },
-    before: ['abyss-task-date is-today', 'abyss-task-date is-tomorrow', 'abyss-task-date is-today'],
-    after: ['abyss-task-date is-tomorrow', 'abyss-task-date is-tomorrow'],
-  },
-  {
-    role: 'scheduled' as const,
-    initial: {
-      scheduled: { type: 'set' as const, value: localDate('2026-10-14') },
-      start: { type: 'set' as const, value: localDate('2026-10-15') },
-    },
-    before: [
-      'abyss-task-date is-tomorrow',
-      'abyss-task-date is-soon',
-      'abyss-task-date is-tomorrow',
-    ],
-    after: ['abyss-task-date is-soon', 'abyss-task-date is-soon'],
-  },
-])(
-  'colors point dates independently and moves the clock after removing $role',
-  ({ role, initial, before, after }) => {
-    const classes: Record<string, string> = {
-      '2026-10-13': 'is-today',
-      '2026-10-14': 'is-tomorrow',
-      '2026-10-15': 'is-soon',
-    };
-    const h = harness(initial, (value) => classes[value] ?? '');
-    h.type('Call ⏰ 14:00');
-    vi.advanceTimersByTime(24);
-    const colors = () => [...h.host.querySelectorAll('.abyss-task-date')].map((el) => el.className);
-    expect(colors()).toEqual(before);
-    h.button(`Remove ${role} date`).click();
-    expect(colors()).toEqual(after);
-    h.button('Restore').click();
-    expect(colors()).toEqual(before);
-    h.surface.destroy();
-  },
-);
+it('colors a point due date and its clock, then keeps the clock neutral after removing due', () => {
+  const classes: Record<string, string> = {
+    '2026-10-13': 'is-today',
+    '2026-10-14': 'is-tomorrow',
+  };
+  const h = harness(
+    { due: { type: 'set', value: localDate('2026-10-14') } },
+    (value) => classes[value] ?? '',
+  );
+  h.type('Call ⏰ 14:00');
+  vi.advanceTimersByTime(24);
+  const colors = () => [...h.host.querySelectorAll('.abyss-task-date')].map((el) => el.className);
+  expect(colors()).toEqual(['abyss-task-date is-tomorrow', 'abyss-task-date is-tomorrow']);
+  h.button('Remove due date').click();
+  expect(colors()).toEqual(['abyss-task-date']);
+  h.button('Restore').click();
+  expect(colors()).toEqual(['abyss-task-date is-tomorrow', 'abyss-task-date is-tomorrow']);
+  h.surface.destroy();
+});
 
 describe('Q recurrence metadata', () => {
   it('orders repeat after time and before tags, dismisses the whole badge and restores without changing raw selection', async () => {

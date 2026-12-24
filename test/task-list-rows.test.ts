@@ -315,7 +315,7 @@ describe('note organization occurrences', () => {
   });
 });
 
-it('threads Today context to date rows for a scheduled task with a later due date', () => {
+it('threads Today context to date rows for an active task with a later due date', () => {
   const grouping = taskListGrouping('date', {
     today: TODAY,
     tomorrow: TOMORROW,
@@ -323,7 +323,7 @@ it('threads Today context to date rows for a scheduled task with a later due dat
     todayList: true,
   });
   const rows = buildTaskListRows(
-    [at(0, { planning: { scheduled: TODAY, due: '2026-07-20' } })],
+    [at(0, { planning: { start: TODAY, due: '2026-07-20' } })],
     grouping,
   );
   expect(describeRows(rows)).toEqual(['list.md:0']);

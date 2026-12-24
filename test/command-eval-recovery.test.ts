@@ -297,7 +297,7 @@ it('classifies the real Cerebras HTTP400 parser retry as recovered with exact re
       tree: {
         markdownTitle: 'Root',
         initial: {
-          scheduled: { type: 'set', value: '2026-11-11' },
+          due: { type: 'set', value: '2026-11-11' },
           time: { type: 'set', value: '10:00' },
           recurrence: { type: 'set', value: 'every week on Wednesday' },
         },
@@ -314,7 +314,7 @@ it('classifies the real Cerebras HTTP400 parser retry as recovered with exact re
         trees: [
           {
             ...root('Root'),
-            dates: { scheduled: '2026-11-11' },
+            dates: { due: '2026-11-11' },
             time: '10:00',
             recurrence: 'every week on Wednesday',
           },

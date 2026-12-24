@@ -4,6 +4,7 @@ import {
   durationMinutes,
   localDate,
   localTime,
+  taskDatesLocked,
   type LocalDate,
   type TaskApplicationApi,
   type TaskQueryApi,
@@ -46,6 +47,7 @@ function taskFromDragData(
 }
 
 function rescheduleCommand(task: TaskSnapshot, date: LocalDate): ExecutableCommand | undefined {
+  if (taskDatesLocked(task)) return undefined;
   const point = calendarPointPatchCommand(
     task,
     date,
@@ -55,10 +57,7 @@ function rescheduleCommand(task: TaskSnapshot, date: LocalDate): ExecutableComma
   if (calendarRootTaskRef(task) === undefined)
     return childNativeIntervalCommand(task, date, { type: 'clear' });
   if (task.planning.time == null) return { type: 'reschedule', ref: task.ref, date };
-  const anchor =
-    task.planning.start != null && task.planning.due != null
-      ? task.planning.due
-      : (task.planning.scheduled ?? task.planning.due);
+  const anchor = task.planning.due ?? task.planning.start;
   if (anchor == null) return { type: 'convert-to-all-day', ref: task.ref, date };
   return { type: 'move-to-all-day', ref: task.ref, days: daysBetweenLocalDates(anchor, date) };
 }

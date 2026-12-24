@@ -1,5 +1,6 @@
+import { Menu } from 'obsidian';
 import { describe, expect, it, vi } from 'vitest';
-import { AppState } from '../src/app/AppState';
+import { AppState, type ViewMode } from '../src/app/AppState';
 import { RailPanel } from '../src/panels/RailPanel';
 import type { PanelNavigationActions } from '../src/views/panelNavigation';
 import {
@@ -9,6 +10,21 @@ import {
 import { expectDefined, freshContainer, loadPluginStyles, methodOf } from './helpers';
 
 const css = await loadPluginStyles();
+
+interface RailMenuItem {
+  readonly title__: string;
+  readonly checked: boolean | null;
+  readonly icon__: string | null;
+  readonly onClick__: (() => void) | null;
+}
+
+function railMenuItems(menu: Menu): readonly RailMenuItem[] {
+  return (menu as unknown as { menuItems__: RailMenuItem[] }).menuItems__;
+}
+
+function railMenuItem(menu: Menu, title: string): RailMenuItem {
+  return expectDefined(railMenuItems(menu).find((item) => item.title__ === title));
+}
 
 describe('RailPanel', () => {
   function navigationActions(): PanelNavigationActions {
@@ -218,6 +234,101 @@ describe('RailPanel', () => {
     state.set('mode', 'search');
     const active = panel['el'].querySelector('.abyss-rail-btn.is-active');
     expect(active?.getAttribute('aria-label')).toBe('Search');
+  });
+
+  it('right-click opens a checked visibility menu for available modes', () => {
+    const state = new AppState();
+    const panel = new RailPanel(state, { setting: {} }, undefined, {
+      statistics: true,
+      hiddenModes: () => ['calendar'],
+      onSetModeHidden: vi.fn(),
+    });
+    const host = freshContainer();
+    panel.mount(host);
+    try {
+      const show = vi.spyOn(Menu.prototype, 'showAtMouseEvent').mockImplementation(function (
+        this: Menu,
+      ) {
+        return this;
+      });
+      const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+      expectDefined(host.querySelector<HTMLButtonElement>('[aria-label="Projects"]')).dispatchEvent(
+        event,
+      );
+      expect(event.defaultPrevented).toBe(true);
+      const menu = expectDefined(show.mock.instances[0]) as Menu;
+      expect(railMenuItems(menu).map((item) => item.title__)).toEqual([
+        'Tasks',
+        'Calendar',
+        'Projects',
+        'Analysis',
+        'Search',
+      ]);
+      expect(railMenuItem(menu, 'Tasks')).toMatchObject({
+        checked: true,
+        icon__: 'list-checks',
+      });
+      expect(railMenuItem(menu, 'Calendar').checked).toBe(false);
+      expect(railMenuItem(menu, 'Projects').checked).toBe(true);
+      expect(railMenuItem(menu, 'Projects').icon__).toBe('folder-kanban');
+      expect(host.querySelector('[aria-label="Calendar"]')).toBeNull();
+    } finally {
+      panel.destroy();
+    }
+  });
+
+  it('toggles a mode from its menu item and re-renders the rail', () => {
+    const state = new AppState();
+    let hidden: ViewMode[] = [];
+    const setHidden = vi.fn((mode: ViewMode, nextHidden: boolean) => {
+      hidden = nextHidden ? [...hidden, mode] : hidden.filter((candidate) => candidate !== mode);
+    });
+    const panel = new RailPanel(state, { setting: {} }, undefined, {
+      hiddenModes: () => hidden,
+      onSetModeHidden: setHidden,
+    });
+    const host = freshContainer();
+    panel.mount(host);
+    try {
+      const show = vi.spyOn(Menu.prototype, 'showAtMouseEvent').mockImplementation(function (
+        this: Menu,
+      ) {
+        return this;
+      });
+      const openMenu = (): Menu => {
+        const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+        host.dispatchEvent(event);
+        expect(event.defaultPrevented).toBe(true);
+        return expectDefined(show.mock.instances[show.mock.instances.length - 1]) as Menu;
+      };
+      expectDefined(railMenuItem(openMenu(), 'Tasks').onClick__)();
+      expect(setHidden).toHaveBeenLastCalledWith('tasks', true);
+      expect(hidden).toEqual(['tasks']);
+      expect(state.get('mode')).toBe('tasks');
+      expect(host.querySelector('.abyss-rail-top [aria-label="Tasks"]')).toBeNull();
+
+      const second = openMenu();
+      expect(railMenuItem(second, 'Tasks').checked).toBe(false);
+      expectDefined(railMenuItem(second, 'Tasks').onClick__)();
+      expect(setHidden).toHaveBeenLastCalledWith('tasks', false);
+      expect(hidden).toEqual([]);
+      expect(host.querySelector('.abyss-rail-top [aria-label="Tasks"]')).not.toBeNull();
+    } finally {
+      panel.destroy();
+    }
+  });
+
+  it('stops listening for rail context menus after destroy', () => {
+    const state = new AppState();
+    const panel = new RailPanel(state, { setting: {} });
+    const host = freshContainer();
+    panel.mount(host);
+    panel.destroy();
+    const show = vi.spyOn(Menu.prototype, 'showAtMouseEvent');
+    const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+    host.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
+    expect(show).not.toHaveBeenCalled();
   });
 
   it('click Settings calls app.setting.open', () => {

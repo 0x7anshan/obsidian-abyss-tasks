@@ -48,32 +48,6 @@ export const STORAGE_AUTHORIZATIONS: readonly StorageAuthorization[] = [
       'Removes only the selected inactive language cache after comparing its validated contents.',
   },
   {
-    file: 'src/mcp/settings.ts',
-    owner: 'McpService.retireLegacy',
-    api: 'App.saveLocalStorage',
-    reason:
-      'Clears the legacy device preference only after the desktop record is saved in state.json.',
-  },
-  {
-    file: 'src/mcp/settings.ts',
-    owner: 'McpService.storeHistory',
-    api: 'App.saveLocalStorage',
-    reason:
-      'Stores bounded MCP request digests and receipt counters to prevent blind replay on reload.',
-  },
-  {
-    file: 'src/mcp/settings.ts',
-    owner: 'McpService.issue',
-    api: 'SecretStorage.setSecret',
-    reason: 'Issues and rotates only the vault MCP bearer credential.',
-  },
-  {
-    file: 'src/mcp/settings.ts',
-    owner: 'McpService.readToken',
-    api: 'SecretStorage.getSecret',
-    reason: 'Loads only the vault MCP bearer credential when authorization is enabled.',
-  },
-  {
     file: 'src/rules/ObsidianRuleStorage.ts',
     owner: 'ObsidianRuleStorage.replace',
     api: 'DataAdapter.write',

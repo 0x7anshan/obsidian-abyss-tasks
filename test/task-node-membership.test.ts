@@ -89,6 +89,7 @@ describe('own-node destination membership', () => {
         'Done today',
         'Done today future due',
         'Done today old due',
+        'Old scheduled',
         'Ongoing',
         'Overdue',
         'Scheduled today',

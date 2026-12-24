@@ -543,7 +543,7 @@ it('moves and resizes a canonical child interval, retaining unrelated dates and 
   if (moved.type !== 'patch') throw new Error('expected child patch');
   expect(applyTaskCommand(codec, node.ref.originalBlock, moved)).toEqual({
     type: 'changed',
-    content: '  - [ ] Span 🛫 2026-10-08 📅 2026-10-10 ⏳ 2026-10-05 ⏰ 10:00 ⏱️ 1h',
+    content: '  - [ ] Span 🛫 2026-10-08 📅 2026-10-10 ⏰ 10:00 ⏱️ 1h',
   });
   await h.commands.setDue(display, '2026-10-11');
   expect(h.lastCommand()).toEqual({
@@ -561,6 +561,6 @@ it('moves and resizes a canonical child interval, retaining unrelated dates and 
   if (allDay.type !== 'patch') throw new Error('expected child patch');
   expect(applyTaskCommand(codec, node.ref.originalBlock, allDay)).toEqual({
     type: 'changed',
-    content: '  - [ ] Span 🛫 2026-10-08 📅 2026-10-10 ⏳ 2026-10-05',
+    content: '  - [ ] Span 🛫 2026-10-08 📅 2026-10-10',
   });
 });

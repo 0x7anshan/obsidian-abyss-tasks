@@ -272,7 +272,6 @@ function untranslated(file: string, source: string): string[] {
         // Protocol names, data keys and literal Markdown examples must survive locale changes.
         if (
           [
-            'MCP',
             'URL',
             'text',
             'label',
@@ -376,11 +375,7 @@ it(
     ).toHaveLength(2);
     const errors: string[] = [];
     for (const file of readdirSync(`${root}src`, { recursive: true, encoding: 'utf8' })) {
-      if (
-        !/^(?:(?:ai|panels|ui|views|settings)\/.*|mcp\/settings|main|tags\/RenameTagModal)\.ts$/u.test(
-          file,
-        )
-      )
+      if (!/^(?:(?:ai|panels|ui|views|settings)\/.*|main|tags\/RenameTagModal)\.ts$/u.test(file))
         continue;
       errors.push(...untranslated(file, readFileSync(`${root}src/${file}`, 'utf8')));
     }

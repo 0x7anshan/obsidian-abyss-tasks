@@ -38,7 +38,6 @@ interface Header {
 function planning(tree: TaskTreeV1): TaskPlanning {
   return {
     ...(tree.dates.start === undefined ? {} : { start: localDate(tree.dates.start) }),
-    ...(tree.dates.scheduled === undefined ? {} : { scheduled: localDate(tree.dates.scheduled) }),
     ...(tree.dates.due === undefined ? {} : { due: localDate(tree.dates.due) }),
     ...(tree.time === undefined ? {} : { time: localTime(tree.time) }),
     ...(tree.durationMinutes === undefined
@@ -53,10 +52,7 @@ function changedMetadata(name: string, before: TaskTreeV1 | undefined, tree: Tas
   if (role === 'time') return before.time !== tree.time;
   if (role === 'duration') return before.durationMinutes !== tree.durationMinutes;
   if (role === 'tag') return !before.tags.includes(name.slice(4));
-  return (
-    (role === 'start' || role === 'due' || role === 'scheduled') &&
-    before.dates[role] !== tree.dates[role]
-  );
+  return (role === 'start' || role === 'due') && before.dates[role] !== tree.dates[role];
 }
 function removedMetadata(
   binding: CommandTaskBinding,
@@ -79,7 +75,7 @@ function removedMetadata(
 const clearLabels = {
   priority: 'priority',
   due: 'due',
-  scheduled: 'scheduled',
+  scheduled: 'due',
   start: 'start',
   time: 'time',
   durationMinutes: 'duration',
@@ -221,7 +217,7 @@ export class CommandTreeHeader {
     return this.previousDate(role, tree);
   }
   private previousDate(role: string | undefined, tree: TaskTreeV1): string {
-    if (role !== 'start' && role !== 'scheduled' && role !== 'due') return '';
+    if (role !== 'start' && role !== 'due') return '';
     const date = tree.dates[role];
     return date === undefined ? '' : (this.options.formatDate?.(date) ?? date);
   }

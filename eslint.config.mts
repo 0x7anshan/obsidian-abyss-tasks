@@ -588,6 +588,8 @@ export default defineConfig(
       'src/panels/task-list/taskRowSelection.ts',
       'src/panels/task-list/taskOccurrenceSelection.ts',
       'src/projects/ProjectMutationSession.ts',
+      'src/settings/railVisibility.ts',
+      'src/app/viewMode.ts',
       'src/settings/viewStatePaths.ts',
       'src/settings/tagViewState.ts',
       'src/settings/tagFilters.ts',
@@ -600,10 +602,6 @@ export default defineConfig(
       'src/ai/CommandSessionStore.ts',
     ],
     rules: { 'project-policy/ambient': ['error', 'pure'] },
-  },
-  {
-    files: ['tooling/mcp-eval.mjs'],
-    languageOptions: { globals: { ...globals.node } },
   },
   {
     files: ['tooling/*.mjs', 'tooling/performance/**/*.{ts,mts}'],

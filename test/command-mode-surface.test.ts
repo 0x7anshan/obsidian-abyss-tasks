@@ -2307,7 +2307,7 @@ function currentTaskChange(
 }
 
 it.each(['', ' ⏰ 10:00'])(
-  'shows duration set/change/removal and a scheduled date masked by due (%s)',
+  'shows duration set/change/removal and a start date alongside due (%s)',
   async (time) => {
     const h = await setup({ 'a.md': `- [ ] Timed 📅 2026-08-10 ⏱️ 30m${time}\n` });
     const listed = await h.api.tasks.list({});
@@ -2332,7 +2332,7 @@ it.each(['', ' ⏰ 10:00'])(
       target: root.target,
       patch: {
         durationMinutes: { type: 'set', value: 45 },
-        scheduled: { type: 'set', value: '2026-08-03' },
+        start: { type: 'set', value: '2026-08-03' },
       },
     });
     const duration = [
@@ -2699,7 +2699,7 @@ describe('tasks in a new project', () => {
     expect(content).toContain('#Holiday');
     expect(content).not.toMatch(/#urgent/iu);
     expect(content).toContain('📅 2026-12-12');
-    expect(content).toContain('⏳ 2026-12-04');
+    expect(content).toContain('📅 2026-12-04');
     for (const text of [
       'Check schedule.',
       'Call first.',

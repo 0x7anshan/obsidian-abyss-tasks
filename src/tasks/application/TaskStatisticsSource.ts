@@ -11,7 +11,7 @@ export interface TaskStatisticsSource {
 
 export interface TaskStatisticsDateIssue {
   readonly line: number;
-  readonly field: 'created' | 'completion' | 'cancelled' | 'due' | 'scheduled' | 'start';
+  readonly field: 'created' | 'completion' | 'cancelled' | 'due' | 'start';
   readonly reason: 'invalid-date' | 'ambiguous-date';
 }
 

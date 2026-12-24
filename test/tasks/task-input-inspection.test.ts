@@ -32,7 +32,7 @@ describe('raw task input inspection', () => {
       })),
     ).toEqual([
       { role: 'due', text: '📅 tomorrow', value: undefined },
-      { role: 'scheduled', text: '⏳ nope', value: undefined },
+      { role: 'due', text: '⏳ nope', value: undefined },
     ]);
     expect(inspection.protectedRanges.map(({ from, to }) => raw.slice(from, to))).toEqual([
       '`#code 📅 2026-10-15`',

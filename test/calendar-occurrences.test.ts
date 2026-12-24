@@ -217,10 +217,9 @@ describe('projectCalendarOccurrences', () => {
     expect(result.issues).toEqual([]);
   });
 
-  it('extends expansion bounds for scheduled and due offsets, then filters overlap candidates', () => {
+  it('extends expansion bounds for due offsets, then filters overlap candidates', () => {
     const offset = rootSource('offset', {
       planning: {
-        scheduled: localDate('2026-08-01'),
         due: localDate('2026-08-05'),
       },
       recurrence: 'every day',
@@ -236,26 +235,18 @@ describe('projectCalendarOccurrences', () => {
     ).toEqual([
       {
         referenceDate: '2026-08-08',
-        planning: { scheduled: '2026-08-04', due: '2026-08-08' },
-      },
-      {
-        referenceDate: '2026-08-12',
-        planning: { scheduled: '2026-08-08', due: '2026-08-12' },
+        planning: { due: '2026-08-08' },
       },
     ]);
   });
 
-  it.each([
-    { removeScheduledDate: false, forecastReferences: ['2026-08-09'] },
-    { removeScheduledDate: true, forecastReferences: [] },
-  ])(
-    'admits authored intervals by their range while preserving forecast scheduled offsets when removeScheduledDate=$removeScheduledDate',
-    ({ removeScheduledDate, forecastReferences }) => {
+  it.each([false, true])(
+    'admits authored intervals by their range and shifts both endpoints into forecasts when removeScheduledDate=%s',
+    (removeScheduledDate) => {
       const combined = rootSource('combined planning', {
         planning: {
           start: localDate('2026-08-01'),
           due: localDate('2026-08-02'),
-          scheduled: localDate('2026-08-10'),
         },
         recurrence: 'every week',
       });
@@ -263,33 +254,27 @@ describe('projectCalendarOccurrences', () => {
 
       const materialized = projectCalendarOccurrences(
         { materialized: [combined], recurringSources: [] },
-        range('2026-08-10', '2026-08-10'),
+        range('2026-08-02', '2026-08-02'),
         policy,
       );
       const forecasts = projectCalendarOccurrences(
         { materialized: [], recurringSources: [combined] },
-        range('2026-08-17', '2026-08-17'),
+        range('2026-08-09', '2026-08-09'),
         policy,
       );
 
-      expect({
-        materializedPlanning: materialized.occurrences.map((occurrence) => occurrence.planning),
-        forecastReferences: forecasts.occurrences.map((occurrence) =>
-          occurrence.kind === 'forecast' ? occurrence.referenceDate : undefined,
-        ),
-      }).toEqual({
-        materializedPlanning: [],
-        forecastReferences,
-      });
+      expect(materialized.occurrences.map((occurrence) => occurrence.planning)).toEqual([
+        { start: '2026-08-01', due: '2026-08-02' },
+      ]);
+      expect(forecasts.occurrences.map((occurrence) => occurrence.planning)).toEqual([
+        { start: '2026-08-08', due: '2026-08-09' },
+      ]);
     },
   );
 
-  it('ignores removed scheduled offsets when seeking a distant visible due forecast', () => {
-    const daily = rootSource('remove scheduled bounds', {
-      planning: {
-        due: localDate('2020-01-01'),
-        scheduled: localDate('2030-01-01'),
-      },
+  it('seeks a distant visible due forecast from the due anchor', () => {
+    const daily = rootSource('distant due bounds', {
+      planning: { due: localDate('2020-01-01') },
       recurrence: 'every day',
     });
 
@@ -504,7 +489,7 @@ describe('projectCalendarOccurrences', () => {
     const nested = subtask({
       title: 'nested',
       recurrence: 'every 17 days',
-      planning: { scheduled: '2051-08-01', due: '2051-08-01' },
+      planning: { due: '2051-08-01' },
       ref: { parent: { type: 'subtask', ref: child.ref }, relativeLine: 3 },
     });
     const secondSource = source({ ...second.root, subtasks: [{ ...child, subtasks: [nested] }] });
@@ -533,9 +518,7 @@ describe('projectCalendarOccurrences', () => {
       const occurrence = expectDefined(result.occurrences[index]);
       expect(occurrence.source).toBe(current);
       expect(occurrence.source.target).toBe(current.target);
-      expect(occurrence.planning).toEqual(
-        index === 2 ? { scheduled: '2051-08-18', due: '2051-08-18' } : { due: '2051-08-18' },
-      );
+      expect(occurrence.planning).toEqual({ due: '2051-08-18' });
       expect(taskSnapshotForCalendarOccurrence(occurrence).ref).toBe(current.root.ref);
     }
     expect(expansion).toHaveBeenCalledTimes(1);
@@ -551,7 +534,6 @@ describe('projectCalendarOccurrences', () => {
         recurrence: 'every day',
         planning: {
           start: due,
-          scheduled: due,
           due,
           time: localTime('09:00'),
           duration: durationMinutes(60),
@@ -578,7 +560,6 @@ describe('projectCalendarOccurrences', () => {
       );
       expect(warm.occurrences[0]?.planning).toEqual({
         start: '2062-01-02',
-        ...(!removeScheduledDate && { scheduled: '2062-01-02' }),
         due: '2062-01-02',
         time: '09:00',
         duration: 60,
@@ -606,7 +587,7 @@ describe('projectCalendarOccurrences', () => {
       const points = rootSource('points', {
         line: 41,
         recurrence: pointsFirst ? 'every day ' : 'every day',
-        planning: { scheduled: localDate('2064-01-01'), due: localDate('2064-01-05') },
+        planning: { due: localDate('2064-01-05') },
       });
       const visible = range('2064-01-08', '2064-01-08');
       const first = project({ recurringSources: [pointsFirst ? points : interval] }, visible);
@@ -630,40 +611,35 @@ describe('projectCalendarOccurrences', () => {
           value.planning,
           value.kind === 'forecast' && value.ordinal,
         ]),
-      ).toEqual([
-        [{ scheduled: '2064-01-04', due: '2064-01-08' }, 1],
-        [{ scheduled: '2064-01-08', due: '2064-01-12' }, 5],
-      ]);
+      ).toEqual([[{ due: '2064-01-08' }, 1]]);
       expect(result.occurrences.every((value) => value.source === points)).toBe(true);
-      expect(expansion).toHaveBeenCalledTimes(1);
+      expect(expansion).toHaveBeenCalledTimes(2);
     },
   );
 
-  it('aligns three unique effective dates across swapped authored roles', () => {
+  it('aligns start and due shifts across independent sources', () => {
     const expansion = vi.spyOn(tasks, 'expandRecurrenceReferences');
-    const first = rootSource('three dates', {
+    const first = rootSource('two dates', {
       recurrence: 'every week',
       planning: {
         start: localDate('2071-01-01'),
-        due: localDate('2071-01-03'),
-        scheduled: localDate('2071-01-05'),
+        due: localDate('2071-01-05'),
       },
     });
-    const current = rootSource('three dates swapped', {
+    const current = rootSource('two dates again', {
       recurrence: 'every week',
       planning: {
-        start: localDate('2071-01-05'),
-        due: localDate('2071-01-03'),
-        scheduled: localDate('2071-01-01'),
+        start: localDate('2071-01-01'),
+        due: localDate('2071-01-05'),
       },
     });
     const visible = range('2071-01-10', '2071-01-10');
     expect(
       project({ recurringSources: [first] }, visible).occurrences.map((value) => value.planning),
-    ).toEqual([{ start: '2071-01-08', due: '2071-01-10', scheduled: '2071-01-12' }]);
+    ).toEqual([{ start: '2071-01-08', due: '2071-01-12' }]);
     expect(
       project({ recurringSources: [current] }, visible).occurrences.map((value) => value.planning),
-    ).toEqual([{ start: '2071-01-12', due: '2071-01-10', scheduled: '2071-01-08' }]);
+    ).toEqual([{ start: '2071-01-08', due: '2071-01-12' }]);
     expect(expansion).toHaveBeenCalledTimes(1);
   });
 
@@ -690,17 +666,17 @@ describe('projectCalendarOccurrences', () => {
     expect(expansion).toHaveBeenCalledTimes(3);
   });
 
-  it('shares removed scheduled offsets but never forecasts a scheduled-only source under removal', () => {
+  it('shares due offsets and never forecasts an undated source', () => {
     const expansion = vi.spyOn(tasks, 'expandRecurrenceReferences');
     const due = localDate('2068-01-01');
-    const first = rootSource('scheduled far away', {
+    const first = rootSource('due far away', {
       recurrence: 'every day',
-      planning: { due, scheduled: localDate('9999-12-31') },
+      planning: { due },
     });
-    const current = rootSource('scheduled absent', { recurrence: 'every day', planning: { due } });
-    const scheduledOnly = rootSource('scheduled only', {
+    const current = rootSource('due absent', { recurrence: 'every day', planning: { due } });
+    const undated = rootSource('undated', {
       recurrence: 'every day',
-      planning: { scheduled: due },
+      planning: {},
     });
     const visible = range('2068-01-02', '2068-01-02');
     const run = (value: CalendarTaskSource) =>
@@ -709,66 +685,18 @@ describe('projectCalendarOccurrences', () => {
       });
     expect(run(first).occurrences[0]?.planning).toEqual({ due: '2068-01-02' });
     expect(run(current).occurrences[0]?.planning).toEqual({ due: '2068-01-02' });
-    expect(run(scheduledOnly)).toEqual({ occurrences: [], issues: [] });
+    expect(run(undated)).toEqual({ occurrences: [], issues: [] });
     expect(expansion).toHaveBeenCalledTimes(1);
   });
 
   it('rejects the whole transformed planning when any effective date crosses year 9999', () => {
     const expansion = vi.spyOn(tasks, 'expandRecurrenceReferences');
-    const first = rootSource('overflow scheduled', {
-      recurrence: 'every 2 days',
-      planning: { due: localDate('9999-12-25'), scheduled: localDate('9999-12-28') },
-    });
-    const current = rootSource('overflow start', {
-      recurrence: 'every 2 days',
-      planning: { due: localDate('9999-12-25'), start: localDate('9999-12-28') },
-    });
-    const visible = range('9999-12-30', '9999-12-30');
-    expect(
-      project({ recurringSources: [first] }, visible).occurrences.map((value) => [
-        value.planning,
-        value.kind === 'forecast' && value.ordinal,
-      ]),
-    ).toEqual([[{ scheduled: '9999-12-30', due: '9999-12-27' }, 1]]);
-    expect(
-      project({ recurringSources: [current] }, visible).occurrences.map((value) => [
-        value.planning,
-        value.kind === 'forecast' && value.ordinal,
-      ]),
-    ).toEqual([[{ start: '9999-12-30', due: '9999-12-27' }, 1]]);
-    expect(expansion).toHaveBeenCalledTimes(1);
-  });
-
-  it('preserves shared visible-limit diagnostics with current refs when every hydrated candidate rejects', () => {
-    const expansion = vi.spyOn(tasks, 'expandRecurrenceReferences');
-    const due = localDate('2066-01-01');
-    const scheduled = localDate('2086-01-01');
-    const first = rootSource('limited gap', {
+    const inverted = rootSource('overflow span', {
       recurrence: 'every day',
-      planning: { start: due, due, scheduled },
+      planning: { start: localDate('9999-12-31'), due: localDate('9999-12-30') },
     });
-    const current = rootSource('current limited gap', {
-      filePath: 'Limit.md',
-      line: 63,
-      revision: 'limit-current',
-      recurrence: 'every day',
-      planning: { due, scheduled },
-    });
-    const visible = range('2076-01-01', '2076-01-01');
-    expect(project({ recurringSources: [first] }, visible).occurrences).toEqual([]);
-    const result = project({ recurringSources: [current] }, visible);
-    expect(result).toEqual({
-      occurrences: [],
-      issues: [
-        {
-          code: 'forecast-limit-reached',
-          source: current.root.ref,
-          phase: 'visible-occurrences',
-          limit: 512,
-        },
-      ],
-    });
-    expect(Object.isFrozen(result.issues[0])).toBe(true);
+    const visible = range('9999-12-31', '9999-12-31');
+    expect(project({ recurringSources: [inverted] }, visible).occurrences).toEqual([]);
     expect(expansion).toHaveBeenCalledTimes(1);
   });
 
@@ -862,12 +790,6 @@ describe('projectCalendarOccurrences', () => {
         planning: { start: localDate('2053-02-28') },
         references: ['2053-03-03', '2053-03-05', '2053-03-07'],
         first: { start: '2053-03-02', due: '2053-03-03', time: '09:00', duration: 60 },
-      },
-      {
-        name: 'scheduled offset',
-        planning: { scheduled: localDate('2053-02-28') },
-        references: ['2053-03-03', '2053-03-05', '2053-03-07'],
-        first: { scheduled: '2053-03-02', due: '2053-03-03', time: '09:00', duration: 60 },
       },
       {
         name: 'time',
@@ -1137,23 +1059,20 @@ it('retains exact date roles for real ordinary child and root points', () => {
     target: inverted.source.target,
     patch: {
       start: { type: 'set', value: '2026-10-07' },
-      scheduled: { type: 'set', value: '2026-10-07' },
     },
   });
   const preview = calendarTaskWithPlanning(taskSnapshotForCalendarOccurrence(inverted), {
     ...inverted.planning,
     start: localDate('2026-10-07'),
-    scheduled: localDate('2026-10-07'),
   });
   expect(calendarOccurrenceForTask(preview)).toMatchObject({
-    occupied: { kind: 'point', date: '2026-10-07', roles: ['start', 'scheduled'] },
+    occupied: { kind: 'point', date: '2026-10-07', roles: ['start'] },
   });
   expect(calendarShiftScheduleCommand(taskSnapshotForCalendarOccurrence(inverted), -3)).toEqual({
     type: 'patch',
     target: inverted.source.target,
     patch: {
       start: { type: 'set', value: '2026-10-07' },
-      scheduled: { type: 'set', value: '2026-10-07' },
     },
   });
 });

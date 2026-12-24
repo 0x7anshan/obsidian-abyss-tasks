@@ -129,6 +129,7 @@ export const DEFAULT_SETTINGS: CalendarSettings = {
   sourceNoteDisplay: 'non-default' as const,
   projects: buildDefaultProjectsSettings(),
   sectionCollapse: { pinned: false, projects: false, tags: false },
+  hiddenRailModes: [],
   taskStatuses: buildDefaultTaskStatuses(),
   taskLifecycle: { addCreatedDate: true, addCompletionDate: true },
   recurrence: { newOccurrencePlacement: 'before', removeScheduledDate: false },

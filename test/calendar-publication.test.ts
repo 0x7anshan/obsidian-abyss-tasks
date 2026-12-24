@@ -442,10 +442,12 @@ describe('timed date pointer persistence', () => {
     },
   );
 
-  it('does not add a start boundary to a scheduled block with a separate deadline', async () => {
+  it('exposes start and due span affordances on a due-only timed block', async () => {
     const h = await setup('week', false, '⏰ 09:00 ⏱️ 1h ⏳ 2026-10-21', '2026-10-22');
-    expect(dates(h.root)).toEqual(['2026-10-21']);
-    expect(h.root.querySelector('.abyss-tg-block [data-boundary="start"]')).toBeNull();
+    expect(dates(h.root)).toEqual(['2026-10-22']);
+    const block = expectDefined(h.root.querySelector<HTMLElement>('.abyss-tg-block'));
+    expect(block.querySelector('[data-boundary="start"]')).not.toBeNull();
+    expect(block.querySelector('[data-boundary="create-span"]')).not.toBeNull();
   });
 
   it('keeps forecast date boundaries unavailable', async () => {

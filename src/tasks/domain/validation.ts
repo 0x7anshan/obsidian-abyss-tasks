@@ -45,7 +45,6 @@ export type TaskValidationField =
   | 'title'
   | 'status'
   | 'due'
-  | 'scheduled'
   | 'start'
   | 'completion'
   | 'cancelled'
@@ -62,7 +61,6 @@ export interface TaskValidationState {
   readonly statusConfigured: boolean;
   readonly planning: {
     readonly due?: string;
-    readonly scheduled?: string;
     readonly start?: string;
     readonly completion?: string;
     readonly cancelled?: string;
@@ -154,7 +152,7 @@ function identityIssues(
   return issues;
 }
 
-const DATE_FIELDS = ['start', 'scheduled', 'due', 'completion', 'cancelled'] as const;
+const DATE_FIELDS = ['start', 'due', 'completion', 'cancelled'] as const;
 
 function dateIssues(
   state: TaskValidationState,

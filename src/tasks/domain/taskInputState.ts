@@ -242,7 +242,7 @@ function rebaseSuppressions(edit: InputEdit, uncertain: boolean): TaskInputBindi
 }
 function rebaseManual(edit: InputEdit): TaskInputState['manual'] {
   const result: Partial<Record<TaskInputDateRole, TaskInputManualDate>> = {};
-  for (const role of ['due', 'scheduled', 'start'] as const) {
+  for (const role of ['due', 'start'] as const) {
     const manual = edit.old.manual[role];
     if (manual === undefined) continue;
     const binding =

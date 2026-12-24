@@ -1,7 +1,7 @@
 import { ItemView, Notice, Platform, Scope, setIcon, TFile, type WorkspaceLeaf } from 'obsidian';
-import { AppState, type AppStateData } from '../app/AppState';
+import { AppState, type AppStateData, type ViewMode } from '../app/AppState';
 import { createBrowserTaskScheduler } from '../browserTaskScheduler';
-import { uiText } from '../languages/messages';
+import { uiFragment, uiText } from '../languages/messages';
 import { moment } from '../obsidianMoment';
 import { CenterPanel } from '../panels/CenterPanel';
 import { LeftPanel } from '../panels/LeftPanel';
@@ -12,6 +12,8 @@ import { RulesSurface, type RulesSurfaceState } from '../panels/rules/RulesSurfa
 import { ProjectManager } from '../projects/ProjectManager';
 import { ProjectStore } from '../projects/ProjectStore';
 import type { RulesPanelServices } from '../rules/RulesPanelServices';
+import { setRailModeHidden } from '../settings/railVisibility';
+import { saveSettingsDraft } from '../settings/settingsSaveFailure';
 import type { ShortcutActionId } from '../settings/shortcuts';
 import type { CalendarSettings } from '../settings/types';
 import {
@@ -823,16 +825,34 @@ export class PanelView extends ItemView {
       {
         statistics: this.statisticsSource_abyssPrivate !== undefined,
         rules: this.rules_abyssPrivate !== undefined,
+        hiddenModes: () => this.settings_abyssPrivate.hiddenRailModes,
+        onSetModeHidden: (mode, hidden) => {
+          this.setRailModeHidden_abyssPrivate(mode, hidden);
+        },
       },
     );
   }
+
+  private setRailModeHidden_abyssPrivate(mode: ViewMode, hidden: boolean): void {
+    const current = this.settings_abyssPrivate.hiddenRailModes;
+    if (current.includes(mode) === hidden) return;
+    this.settings_abyssPrivate.hiddenRailModes = setRailModeHidden(current, mode, hidden);
+    saveSettingsDraft({
+      owner: this,
+      action: uiFragment('saveRailVisibility'),
+      save: this.onSaveSettings_abyssPrivate,
+    });
+  }
   private openCanvasInspector_abyssPrivate(draft: InspectorCreation): CreationEditor {
+    const right = this.rightEl_abyssPrivate();
     const wasOpen = this.contentEl.querySelector('.abyss-right.is-compact-open') !== null;
+    const wasCollapsed = right.classList.contains('is-details-collapsed');
     this.compactPaneAccess_abyssPrivate.open('right', false);
     return {
       ...this.right_abyssPrivate.beginCreation(draft),
       cancel: () => {
         if (!wasOpen) this.compactPaneAccess_abyssPrivate.close(false, 'right');
+        if (wasCollapsed) this.compactPaneAccess_abyssPrivate.collapseRightDetails();
       },
     };
   }
@@ -914,6 +934,9 @@ export class PanelView extends ItemView {
       onShowInTaskList: (target, request) =>
         this.center_abyssPrivate.showTaskInList(target, request),
       dependencySearch: this.createDependencySearch_abyssPrivate(),
+      onOutsideClick: () => {
+        this.collapseDetails_abyssPrivate();
+      },
       onMutationLifecycle: (event) => {
         if (event.operation !== 'hierarchy') {
           this.trackOwnWrite_abyssPrivate(event);
@@ -1339,6 +1362,14 @@ export class PanelView extends ItemView {
     const rootTag = `#${prefix}`;
     if (!observedTags.includes(rootTag)) return;
     this.panelNavigation_abyssPrivate.rebaseListIdentity({ type: 'tag', tag: rootTag });
+  }
+
+  private collapseDetails_abyssPrivate(): void {
+    if (!this.compactPaneAccess_abyssPrivate.collapseRightDetails()) return;
+    const active = this.contentEl.ownerDocument.activeElement;
+    const right = this.rightEl_abyssPrivate();
+    if (active === null || !right.contains(active)) return;
+    this.contentEl.querySelector<HTMLElement>('.abyss-center')?.focus({ preventScroll: true });
   }
 
   private handleTaskStackChange_abyssPrivate(stack: readonly TaskSelectionNode[]): void {

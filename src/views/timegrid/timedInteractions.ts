@@ -3,6 +3,7 @@ import { formatDurationFromMinutes } from '../../parser/TaskParser';
 import {
   clampDurationToDay,
   localTime,
+  taskDatesLocked,
   durationMinutes as validatedDurationMinutes,
   type TaskSnapshot,
 } from '../../tasks';
@@ -41,6 +42,22 @@ type TimedPreviewTarget =
   Readonly<TimedDragTarget> | Readonly<TimedVerticalResizeTarget> | Readonly<TimedBoundaryTarget>;
 
 const DROP_ACCEPTANCE_PX = 12;
+
+function previousDragTarget(previous: TimedPreviewTarget | undefined): TimedDragTarget | undefined {
+  return previous !== undefined && 'destination' in previous ? previous : undefined;
+}
+
+function previousVerticalTarget(
+  previous: TimedPreviewTarget | undefined,
+): TimedVerticalResizeTarget | undefined {
+  return previous !== undefined && 'edge' in previous ? previous : undefined;
+}
+
+function previousBoundaryTarget(
+  previous: TimedPreviewTarget | undefined,
+): TimedBoundaryTarget | undefined {
+  return previous !== undefined && 'boundary' in previous ? previous : undefined;
+}
 
 function samePreviewTarget(left: TimedPreviewTarget, right: TimedPreviewTarget): boolean {
   if ('destination' in left && 'destination' in right)
@@ -501,25 +518,22 @@ class TimedTargetResolver {
     columns: readonly MeasuredColumn[],
     previous?: TimedPreviewTarget,
   ): TimedPreviewTarget | undefined {
+    if (taskDatesLocked(this.binding_abyssPrivate.task)) return undefined;
     if (kind === 'move')
-      return this.resolveMove_abyssPrivate(
-        pointer,
-        columns,
-        previous !== undefined && 'destination' in previous ? previous : undefined,
-      );
+      return this.resolveMove_abyssPrivate(pointer, columns, previousDragTarget(previous));
     if (kind === 'duration' || kind === 'start-time') {
       return this.resolveVertical_abyssPrivate(
         kind,
         pointer,
         columns,
-        previous !== undefined && 'edge' in previous ? previous : undefined,
+        previousVerticalTarget(previous),
       );
     }
     return this.resolveBoundary_abyssPrivate(
       kind,
       pointer,
       columns,
-      previous !== undefined && 'boundary' in previous ? previous : undefined,
+      previousBoundaryTarget(previous),
     );
   }
 
@@ -595,8 +609,8 @@ class TimedTargetResolver {
     previous?: TimedBoundaryTarget,
   ): TimedPreviewTarget | undefined {
     const planning = this.binding_abyssPrivate.task.planning;
-    const start = planning.start ?? planning.scheduled ?? planning.due;
-    const due = planning.due ?? planning.scheduled ?? planning.start;
+    const start = planning.start ?? planning.due;
+    const due = planning.due ?? planning.start;
     if (start == null || due == null) return undefined;
     const target = resolveBoundaryTarget(
       { boundary: kind === 'start' ? 'start' : 'due', start, due },

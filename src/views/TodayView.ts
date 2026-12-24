@@ -2,7 +2,12 @@ import { Component, type App } from 'obsidian';
 import type { ShowInTaskList } from '../panels/right/inspectorTypes';
 import type { ResolvedConfig, TagGroup } from '../settings/types';
 import type { StatusRegistry } from '../status/StatusRegistry';
-import type { TaskPriority, TaskSnapshot } from '../tasks';
+import {
+  effectiveTaskDue,
+  effectiveTaskPlanning,
+  type TaskPriority,
+  type TaskSnapshot,
+} from '../tasks';
 import { BaseView } from './BaseView';
 import { type CalendarNativeDragStart } from './calendarNativeDrag';
 import { calendarOccurrenceForTask, calendarTaskWithPlanning } from './calendarOccurrences';
@@ -107,18 +112,13 @@ function classifyMaterializedPoint(
   const occurrence = calendarOccurrenceForTask(task);
   if (occurrence?.kind !== 'materialized' || occurrence.occupied.kind !== 'point') return false;
   if (occurrence.occupied.date !== date) return true;
-  const deadline =
-    occurrence.occupied.roles.length === 1 &&
-    occurrence.occupied.roles[0] === 'due' &&
-    task.planning.scheduled !== undefined;
   const bucket = task.planning.time === undefined ? buckets.plain : buckets.timed;
-  (deadline ? buckets.deadlines : bucket).push(task);
+  bucket.push(task);
   return true;
 }
 
 function singleDateAnchor(task: TaskSnapshot): string {
-  const { scheduled, due, start } = task.planning;
-  return String(scheduled ?? due ?? start);
+  return String(effectiveTaskDue(task) ?? task.planning.start);
 }
 
 function classifyTaskForDate(
@@ -128,7 +128,7 @@ function classifyTaskForDate(
   spanIdentities: Set<string>,
 ): void {
   if (classifyMaterializedPoint(task, date, buckets)) return;
-  const { start, due, time } = task.planning;
+  const { start, due, time } = effectiveTaskPlanning(task.status, task.planning);
   if (start !== undefined && due !== undefined && start <= due) {
     if (!window.moment(date).isBetween(start, due, 'day', '[]')) return;
     (time === undefined ? buckets.spans : buckets.timedSpans).push(task);
@@ -137,12 +137,6 @@ function classifyTaskForDate(
   }
   if (singleDateAnchor(task) !== date) return;
   (time === undefined ? buckets.plain : buckets.timed).push(task);
-}
-
-function isDistinctDeadline(task: TaskSnapshot, date: string): boolean {
-  if (calendarOccurrenceForTask(task)?.kind === 'materialized') return false;
-  const { due, scheduled } = task.planning;
-  return String(due) === date && scheduled !== undefined && scheduled !== due;
 }
 
 /**
@@ -163,11 +157,6 @@ export function bucketTasksForDate(tasks: TaskSnapshot[], date: string): DateTas
   };
   const spanIdentities = new Set<string>();
   for (const task of tasks) classifyTaskForDate(task, date, buckets, spanIdentities);
-  for (const task of tasks) {
-    if (!spanIdentities.has(taskSourceIdentity(task)) && isDistinctDeadline(task, date)) {
-      buckets.deadlines.push(task);
-    }
-  }
   return buckets;
 }
 

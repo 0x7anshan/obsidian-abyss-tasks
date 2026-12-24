@@ -1018,7 +1018,10 @@ it('writes Timeline endpoints together on the exact child and preserves all unre
     ).toBe(true);
     expect(execute).toHaveBeenCalledTimes(1);
     expect(await h.read('source.md')).toBe(
-      source.replace('🛫 2026-10-03', '🛫 2026-10-06').replace('📅 2026-10-05', '📅 2026-10-08'),
+      source
+        .replace('🛫 2026-10-03', '🛫 2026-10-06')
+        .replace('⏳ 2026-10-04 ', '')
+        .replace('📅 2026-10-05', '📅 2026-10-08'),
     );
   } finally {
     h.commands.dispose();

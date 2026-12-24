@@ -5,7 +5,13 @@ import type { TagGroup } from '../../settings/types';
 import type { StatusRegistry } from '../../status/StatusRegistry';
 import { tagColorFor } from '../../tags/tagColor';
 import { tagFillTextColorVar } from '../../tags/tagFillContrast';
-import { taskNodeSourceLine, type TaskPriority, type TaskSnapshot } from '../../tasks';
+import {
+  effectiveTaskPlanning,
+  taskDatesLocked,
+  taskNodeSourceLine,
+  type TaskPriority,
+  type TaskSnapshot,
+} from '../../tasks';
 import { plainGhostTaskTitle } from '../../ui/plainGhostTaskTitle';
 import { renderTaskText } from '../../ui/renderTaskText';
 import { renderStatusMarker } from '../../ui/StatusMarker';
@@ -168,10 +174,11 @@ function timedContinuity(
   terminal: boolean,
 ): 'single' | 'continuation' | 'terminal' {
   const occurrence = calendarOccurrenceForRender(task);
+  const planning = effectiveTaskPlanning(task.status, task.planning);
   if (
     (occurrence.kind === 'materialized' && occurrence.occupied.kind === 'point') ||
-    task.planning.start == null ||
-    task.planning.due == null
+    planning.start == null ||
+    planning.due == null
   )
     return 'single';
   return terminal ? 'terminal' : 'continuation';
@@ -182,17 +189,10 @@ function timedSpanRole(
   continuity: 'single' | 'continuation' | 'terminal',
   renderedDate?: string,
 ): string {
-  let baseRole: string;
-  if (task.planning.scheduled != null && task.planning.scheduled !== task.planning.due) {
-    baseRole = 'scheduled-body';
-  } else if (continuity === 'single') {
-    baseRole = 'timed-body';
-  } else {
-    baseRole = `timed-${continuity}`;
-  }
+  const planning = effectiveTaskPlanning(task.status, task.planning);
+  const baseRole = continuity === 'single' ? 'timed-body' : `timed-${continuity}`;
   if (continuity === 'single') return baseRole;
-  const localDate =
-    renderedDate ?? (continuity === 'terminal' ? task.planning.due : task.planning.start);
+  const localDate = renderedDate ?? (continuity === 'terminal' ? planning.due : planning.start);
   return localDate != null && localDate.length > 0 ? `${baseRole}:${localDate}` : baseRole;
 }
 
@@ -310,12 +310,13 @@ function renderTimedBlock(input: TimedBlockRenderInput): void {
   const { hourColumnEl, positionedBlock: blockLayout, callbacks, tagGroups, options } = input;
   const task = blockLayout.task;
   const occurrence = callbacks.occurrenceFor(task);
+  const planning = effectiveTaskPlanning(task.status, task.planning);
   const terminal =
     options?.terminal ??
     ((occurrence.kind === 'materialized' && occurrence.occupied.kind === 'point') ||
       options == null ||
-      task.planning.due == null ||
-      task.planning.due === options.date);
+      planning.due == null ||
+      planning.due === options.date);
   const block = createTimedBlockElement(hourColumnEl, blockLayout, terminal, options, occurrence);
   applyTimedBlockGeometry(block, blockLayout, input.minHeightCap);
   applyTimedBlockColor(block, task, tagGroups);
@@ -519,23 +520,33 @@ function createVerticalHandle(block: HTMLElement, edge: 'duration' | 'start-time
   return handle;
 }
 
+function isSpanOccurrence(
+  occurrence: ReturnType<typeof calendarOccurrenceForRender>,
+  planning: ReturnType<typeof effectiveTaskPlanning> extends infer T ? T : never,
+): boolean {
+  if (occurrence.kind === 'materialized') return occurrence.occupied.kind === 'interval';
+  return planning.start != null && planning.due != null;
+}
 function createBoundaryHandles(input: TimedBlockControlsInput): BoundaryHandleBinding[] {
   const { block, hourColumnEl, task, terminal, callbacks, options } = input;
   if (options == null) {
     attachLegacyBoundaryHandles(block, hourColumnEl, task, callbacks);
     return [];
   }
+  if (taskDatesLocked(task)) return [];
+  const planning = effectiveTaskPlanning(task.status, task.planning);
+  const isSpan = isSpanOccurrence(calendarOccurrenceForRender(task), planning);
+  const leftDate = String(isSpan ? planning.start : planning.due);
   const handles: BoundaryHandleBinding[] = [];
-  const occurrence = calendarOccurrenceForRender(task);
-  const isSpan =
-    occurrence.kind === 'materialized'
-      ? occurrence.occupied.kind === 'interval'
-      : task.planning.start != null && task.planning.due != null;
-  if (String(isSpan ? task.planning.start : task.planning.due) === options.date)
+  if (leftDate === options.date)
     handles.push({ element: createBoundaryHandle(block, 'left', 'start'), boundary: 'start' });
-  if (isSpan && String(task.planning.due) === options.date)
-    handles.push({ element: createBoundaryHandle(block, 'right', 'due'), boundary: 'due' });
-  else if (!isSpan && terminal)
+  const rightDate = String(planning.due);
+  if (isSpan) {
+    if (rightDate === options.date)
+      handles.push({ element: createBoundaryHandle(block, 'right', 'due'), boundary: 'due' });
+    return handles;
+  }
+  if (terminal)
     handles.push({
       element: createBoundaryHandle(block, 'right', 'create-span'),
       boundary: 'create-span',
@@ -561,16 +572,17 @@ function attachLegacyBoundaryHandles(
   task: TaskSnapshot,
   callbacks: TimedBlockCallbacks,
 ): void {
+  const planning = effectiveTaskPlanning(task.status, task.planning);
   const left = block.createDiv({ cls: 'abyss-tg-span-edge abyss-tg-span-edge--left' });
   attachHorizontalResize({
     handle: left,
     hourColumnEl,
     task,
     onResolve: callbacks.onStartChange,
-    bound: task.planning.due != null ? { date: task.planning.due, kind: 'max' } : undefined,
+    bound: planning.due != null ? { date: planning.due, kind: 'max' } : undefined,
   });
   const right = block.createDiv({ cls: 'abyss-tg-span-edge abyss-tg-span-edge--right' });
-  const rightEdgeAnchor = task.planning.start ?? task.planning.scheduled ?? task.planning.due;
+  const rightEdgeAnchor = planning.start ?? planning.due;
   attachHorizontalResize({
     handle: right,
     hourColumnEl,

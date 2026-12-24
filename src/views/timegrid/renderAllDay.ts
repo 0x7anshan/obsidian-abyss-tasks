@@ -5,7 +5,12 @@ import type { TagGroup } from '../../settings/types';
 import type { StatusRegistry } from '../../status/StatusRegistry';
 import { tagColorFor } from '../../tags/tagColor';
 import { tagFillTextColorVar } from '../../tags/tagFillContrast';
-import type { TaskOccurrenceCompletion, TaskPriority, TaskSnapshot } from '../../tasks';
+import {
+  effectiveTaskDue,
+  type TaskOccurrenceCompletion,
+  type TaskPriority,
+  type TaskSnapshot,
+} from '../../tasks';
 import { plainGhostTaskTitle } from '../../ui/plainGhostTaskTitle';
 import { renderTaskText } from '../../ui/renderTaskText';
 import { renderStatusMarker } from '../../ui/StatusMarker';
@@ -704,7 +709,7 @@ interface AllDayCellRenderContext {
 function renderCellSpans(context: AllDayCellRenderContext, spans: readonly TaskSnapshot[]): void {
   const { cellEl, date, callbacks, tagGroups } = context;
   for (const task of spans) {
-    if (String(task.planning.due) !== date) {
+    if (String(effectiveTaskDue(task)) !== date) {
       renderSpanContinuation(cellEl, task, callbacks, tagGroups);
       continue;
     }
@@ -746,11 +751,14 @@ function renderCellPlainTasks(
 ): void {
   const { cellEl, callbacks, tagGroups } = context;
   for (const task of tasks) {
-    const role =
-      task.planning.scheduled != null && task.planning.scheduled !== task.planning.due
-        ? 'scheduled-body'
-        : 'all-day-body';
-    const chip = renderDraggableBody(cellEl, 'abyss-tg-plain', task, callbacks, tagGroups, role);
+    const chip = renderDraggableBody(
+      cellEl,
+      'abyss-tg-plain',
+      task,
+      callbacks,
+      tagGroups,
+      'all-day-body',
+    );
     bindMaterializedInteractions(callbacks.occurrenceFor(task), () => {
       renderPlainTaskResizeHandle(context, chip, task);
     });

@@ -89,12 +89,12 @@ describe('markdown infrastructure contracts', () => {
     {
       source: '- [ ] planned ⏳ 2026-07-10 📅 2026-07-20',
       days: 1 as const,
-      expected: '- [ ] planned ⏳ 2026-07-11 📅 2026-07-20',
+      expected: '- [ ] planned 📅 2026-07-21',
     },
     {
       source: '- [ ] span ⏰ 09:00 ⏱️ 1h30m 🛫 2026-07-18 ⏳ 2026-07-01 📅 2026-07-20',
       days: 1 as const,
-      expected: '- [ ] span ⏰ 09:00 ⏱️ 1h30m 🛫 2026-07-19 ⏳ 2026-07-01 📅 2026-07-21',
+      expected: '- [ ] span ⏰ 09:00 ⏱️ 1h30m 🛫 2026-07-19 📅 2026-07-21',
     },
   ])('shifts the $source schedule atomically', ({ source, days, expected }) => {
     expect(applyTaskCommand(codec, source, { type: 'shift-schedule', ref, days })).toEqual({

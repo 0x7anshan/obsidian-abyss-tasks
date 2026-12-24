@@ -44,6 +44,7 @@ import {
 } from '../domain/cloneTaskSnapshot';
 import type { TaskResolutionCandidate } from '../domain/commands';
 import type { StatusCatalog } from '../domain/StatusCatalog';
+import { effectiveTaskDue } from '../domain/taskDates';
 import {
   assembleTaskDependencyGraphSteps,
   enumerateTaskNodes,
@@ -624,7 +625,7 @@ function filterTasksByDate(
   if (dateRange == null) return tasks;
   const { from, to } = dateRange;
   return tasks.filter((task) => {
-    const date = task.planning.due ?? task.planning.scheduled ?? task.planning.start;
+    const date = effectiveTaskDue(task) ?? task.planning.start;
     return date !== undefined && date >= from && date <= to;
   });
 }

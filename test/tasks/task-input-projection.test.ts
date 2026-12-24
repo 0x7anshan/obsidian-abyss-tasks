@@ -232,9 +232,10 @@ describe('proven source consumption', () => {
     expect(project(removed).ambiguity).toBe(false);
     expect(project(editTaskInput(removed, `👩‍💻 ${removed.raw}`)).ambiguity).toBe(false);
   });
-  it('does not infer due beside explicit start or scheduled', () => {
+  it('folds a legacy scheduled marker into due', () => {
     const result = project(createTaskInputState('Call at 14:00 ⏳ 2026-10-20'));
-    expect(result.initial.due).toBeUndefined();
+    expect(result.initial.due).toEqual({ type: 'set', value: '2026-10-20' });
+    expect(result.initial.start).toBeUndefined();
     expect(result.initial.time).toEqual({ type: 'set', value: '14:00' });
     expect(result.markdownBody).toBe('Call ⏳ 2026-10-20');
   });
@@ -314,7 +315,7 @@ describe('manual and restore provenance', () => {
     const state = dismiss('Call tomorrow');
     const manual = applyTaskInputAction(
       state,
-      { type: 'select-date', role: 'scheduled', value: localDate('2026-10-20') },
+      { type: 'select-date', role: 'start', value: localDate('2026-10-13') },
       project(state),
       inspectTaskInput(state.raw),
     );
@@ -325,17 +326,17 @@ describe('manual and restore provenance', () => {
       project(manual),
       inspectTaskInput(manual.raw),
     );
-    expect(project(restored).initial.scheduled).toEqual({ type: 'set', value: '2026-10-20' });
+    expect(project(restored).initial.start).toEqual({ type: 'set', value: '2026-10-13' });
   });
 });
 
 describe('source and fallback priority', () => {
   it('blocks a natural day beside active prefix planning without losing its clock phrase', () => {
     const result = withSource(createTaskInputState('Call tomorrow at 14:00'), {
-      scheduled: localDate('2026-10-20'),
+      start: localDate('2026-10-20'),
     });
     expect(result.initial.due).toBeUndefined();
-    expect(result.initial.scheduled).toEqual({ type: 'set', value: '2026-10-20' });
+    expect(result.initial.start).toEqual({ type: 'set', value: '2026-10-20' });
     expect(result.initial.time).toEqual({ type: 'set', value: '14:00' });
     expect(result.markdownBody).toBe('Call tomorrow at 14:00');
   });
@@ -363,7 +364,7 @@ describe('source and fallback priority', () => {
 });
 function withSource(
   state: TaskInputState,
-  sourcePlanning: Pick<TaskPlanning, 'due' | 'scheduled' | 'start' | 'time'>,
+  sourcePlanning: Pick<TaskPlanning, 'due' | 'start' | 'time'>,
 ) {
   const inspection = inspectTaskInput(state.raw);
   return projectTaskInput({

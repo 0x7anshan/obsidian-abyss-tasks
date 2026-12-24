@@ -120,9 +120,20 @@ function parseContentPatch(value: unknown): TaskPatchV1 {
 }
 export function nativePatch(value: TaskPatchV1): TaskPatch {
   const parsed = parseContentPatch(value);
-  const { durationMinutes: duration, ...rest } = parsed;
+  const { durationMinutes: duration, due, scheduled, ...rest } = parsed;
+  if (
+    due !== undefined &&
+    scheduled !== undefined &&
+    JSON.stringify(due) !== JSON.stringify(scheduled)
+  )
+    return invalid();
+  const effectiveDue = due ?? scheduled;
   // Branded dates and durations have already passed the domain constructors above.
-  return { ...rest, ...(duration === undefined ? {} : { duration }) } as TaskPatch;
+  return {
+    ...rest,
+    ...(effectiveDue === undefined ? {} : { due: effectiveDue }),
+    ...(duration === undefined ? {} : { duration }),
+  } as TaskPatch;
 }
 function sourceOperation(value: unknown): TaskContentOperationV1 {
   const r = record(value, ['type', 'target', 'source', 'expectedSourceRevision', 'symbol']);

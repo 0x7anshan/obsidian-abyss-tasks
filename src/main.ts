@@ -51,8 +51,6 @@ import { t, uiEnglish, uiFragment, uiText } from './languages/messages';
 import { ObsidianLocaleStorage } from './languages/ObsidianLocaleStorage';
 import { extractMarkdownBodyTags } from './markdown/markdownTagRename';
 import { compileNotePathPattern, type NotePathPattern } from './markdown/notePathPattern';
-import { checked } from './mcp/context';
-import { desktopMcp, type McpService } from './mcp/settings';
 import { NoteApplicationService } from './notes/NoteApplicationService';
 import { NoteHostAdapter } from './notes/NoteHostAdapter';
 import { NoteTemplateService } from './notes/NoteTemplateService';
@@ -218,7 +216,6 @@ export default class TaskCalendarPlugin extends Plugin {
   private projectPropertyCaptureQueue: Promise<void> = Promise.resolve();
   private timeTrackingReminder: TimeTrackingReminder | undefined = undefined;
 
-  mcp: McpService | undefined;
   chatGptPlan!: ChatGptPlan;
   providerSecrets!: ProviderSecrets;
   providerConnections!: ProviderConnections;
@@ -298,17 +295,6 @@ export default class TaskCalendarPlugin extends Plugin {
     this.phase = 'active';
     this.registerPanel(commentTimeContext);
     this.registerCommands();
-    const mcp = desktopMcp(
-      this.app,
-      () => checked(this.getApi(1, { consumerId: 'abyss-mcp' })),
-      this.manifest.version,
-      this.settingsPersistence,
-    );
-    this.mcp = mcp;
-    if (mcp !== undefined)
-      void mcp.start().catch((error: unknown) => {
-        mcp.failed(error);
-      });
     this.settingsTab = new CalendarSettingsTab(this.app, this);
     this.addSettingTab(this.settingsTab);
     this.initializeIndexWhenReady();
@@ -1092,11 +1078,6 @@ export default class TaskCalendarPlugin extends Plugin {
     this.timeTrackingReminder?.destroy();
     this.viewStatePaths.flushPendingSave();
     this.taskSearch.dispose();
-    const mcp = this.mcp;
-    if (mcp !== undefined)
-      void mcp.close().catch((error: unknown) => {
-        mcp.failed(error);
-      });
     this.taskApiProvider?.dispose();
     this.rulesRuntime?.dispose();
     this.rulesStore?.dispose();

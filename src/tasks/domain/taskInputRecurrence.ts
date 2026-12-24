@@ -158,9 +158,7 @@ export function projectInputRecurrence(
   const candidate = activeNaturalRecurrence(input, recurrences, existing);
   if (candidate === undefined) return base;
   const initial = { ...base.initial };
-  const representedDay = (['due', 'scheduled', 'start'] as const).some(
-    (role) => initial[role]?.type === 'set',
-  );
+  const representedDay = (['due', 'start'] as const).some((role) => initial[role]?.type === 'set');
   if (!representedDay) {
     const due = inferredRecurrenceDay(input, candidate);
     if (due === undefined) return base;

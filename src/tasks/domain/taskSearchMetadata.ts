@@ -7,7 +7,7 @@ export function taskSearchMetadata(
 ): ReadonlyArray<readonly [string, string]> {
   const values: Array<readonly [string, string | undefined]> = [
     ['priority', node.priority],
-    ...(['created', 'start', 'scheduled', 'due', 'completion', 'cancelled', 'time'] as const).map(
+    ...(['created', 'start', 'due', 'completion', 'cancelled', 'time'] as const).map(
       (key) => [key, node.planning[key]] as const,
     ),
     ['recurrence', node.recurrence],

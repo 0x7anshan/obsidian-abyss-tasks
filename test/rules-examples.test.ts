@@ -42,7 +42,7 @@ const nodes = [
   fact('review'),
   fact('sub', { parentId: 'review', status: 'x' }),
   fact('correct', { title: 'before TODO: proof after' }),
-  fact('overdue', { scheduled: '2026-02-28' }),
+  fact('overdue', { due: '2026-02-28' }),
   fact('archive', { status: 'x', tags: ['#archive'] }),
   fact('prereq', { dependencyId: 'one', due: '2026-03-02' }),
   fact('later', { dependencyId: 'two', due: '2026-03-05', status: '/' }),
@@ -62,7 +62,7 @@ it.each([
     'waiting',
     [
       ['waiting', 'running', false],
-      ['waiting', 'scheduled', '2026-03-04'],
+      ['waiting', 'due', '2026-03-04'],
     ],
   ],
   [
@@ -86,7 +86,7 @@ it.each([
     'ready',
     [
       ['ready', 'tags', ['#type/next']],
-      ['ready', 'scheduled', today],
+      ['ready', 'due', today],
     ],
   ],
   [8, 'paper', [['paper', 'tags', ['#category/research']]]],
@@ -94,7 +94,7 @@ it.each([
   [9, 'tagChild', [['tagChild', 'tags', ['#Work', '#test']]]],
   [10, 'review', [['review', 'status', 'r']]],
   [11, 'correct', [['correct', 'title', 'before Done: proof after']]],
-  [12, 'overdue', [['overdue', 'scheduled', today]]],
+  [12, 'overdue', [['overdue', 'due', today]]],
   [13, 'archive', [['archive', 'archive', true]]],
   [14, 'start', [['start', 'start', '2026-03-06']]],
 ] as const)('evaluates recipe %i for %s', (number, id, expected) => {

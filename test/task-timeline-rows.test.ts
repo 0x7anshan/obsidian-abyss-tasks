@@ -3,7 +3,36 @@ import { indexedRows } from '../src/panels/task-list/taskListRows';
 import { DEFAULT_SETTINGS } from '../src/settings/defaults';
 import { buildTaskTimelineRows } from '../src/task-lists/taskTimelineRows';
 import { defaultTaskTimelineSettings } from '../src/task-lists/taskTimelineSettings';
-import { localDate, localTime, type TaskPlanning } from '../src/tasks';
+import { localDate, localTime, type TaskPlanning, type TaskStatus } from '../src/tasks';
+
+it('uses completion as the effective due date for undated filtering and date order', () => {
+  const tasks: Array<{ statusSymbol: string; status: TaskStatus; planning: TaskPlanning }> = [
+    { statusSymbol: ' ', status: 'open', planning: { due: localDate('2026-10-05') } },
+    {
+      statusSymbol: 'x',
+      status: 'done',
+      planning: { due: localDate('2026-10-09'), completion: localDate('2026-10-02') },
+    },
+    { statusSymbol: 'x', status: 'done', planning: { completion: localDate('2026-10-03') } },
+  ];
+  const rows = indexedRows(
+    tasks.map((task, i) => ({ kind: 'task' as const, key: String(i), taskKey: String(i), task })),
+  );
+
+  const result = buildTaskTimelineRows(
+    rows,
+    { ...defaultTaskTimelineSettings(), showUnscheduled: false },
+    [],
+    (value) => value,
+  );
+
+  expect(result.taskCount).toBe(3);
+  expect(
+    Array.from({ length: result.rowCount }, (_, index) => result.rowAt(index)).map(
+      (row) => row?.key,
+    ),
+  ).toEqual(['1', '2', '0']);
+});
 
 it('retains every task when a Timeline group exceeds the JavaScript argument limit', () => {
   const count = 150_000;
@@ -25,7 +54,7 @@ it('filters status and truly undated tasks while retaining exact grouped row ide
     { statusSymbol: ' ', planning: { due: localDate('2026-10-26') } },
     { statusSymbol: 'x', planning: {} },
     { statusSymbol: ' ', planning: {} },
-    { statusSymbol: ' ', planning: { scheduled: localDate('2026-10-28') } },
+    { statusSymbol: ' ', planning: { due: localDate('2026-10-28') } },
   ] satisfies Array<{ statusSymbol: string; planning: TaskPlanning }>;
   const rows = indexedRows([
     { kind: 'group' as const, key: 'g', label: 'Group', count: 4, first: true },
@@ -66,7 +95,7 @@ it.each(['asc', 'desc'] as const)(
         planning: { start: localDate('2026-10-26'), due: localDate('2026-10-27') },
       },
       { statusSymbol: ' ', planning: { due: localDate('2026-10-27') } },
-      { statusSymbol: ' ', planning: { scheduled: localDate('2026-10-31') } },
+      { statusSymbol: ' ', planning: { due: localDate('2026-10-31') } },
       {
         statusSymbol: ' ',
         planning: { start: localDate('2026-10-26'), due: localDate('2026-10-27') },

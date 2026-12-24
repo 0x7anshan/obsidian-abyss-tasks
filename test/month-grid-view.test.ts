@@ -156,7 +156,7 @@ function monthChronologyTasks(
     }),
     task({
       title: 'Deadline marker',
-      planning: { scheduled: '2026-07-29', due: '2026-07-30' },
+      planning: { due: '2026-07-30' },
       source: { filePath: 'deadline.md', line: 5 },
     }),
     task({
@@ -166,7 +166,7 @@ function monthChronologyTasks(
     }),
     task({
       title: '20 compact',
-      planning: { scheduled: '2026-07-30', time: times.compact },
+      planning: { due: '2026-07-30', time: times.compact },
       source: { filePath: 'compact.md', line: 20 },
     }),
     task({
@@ -184,7 +184,7 @@ function monthGridRowFor(container: HTMLElement, date: string, title: string): n
   const candidates = [
     ...row.querySelectorAll<HTMLElement>(`[data-span-date="${date}"]`),
     ...cell.querySelectorAll<HTMLElement>(
-      '.abyss-mg-cell-items > .abyss-mg-plain, .abyss-mg-cell-items > .abyss-mg-block-dot, .abyss-mg-cell-items > .abyss-mg-deadline-marker',
+      '.abyss-mg-cell-items > .abyss-mg-plain, .abyss-mg-cell-items > .abyss-mg-block-dot, .abyss-mg-cell-items > .abyss-mg-plain',
     ),
   ];
   const element = candidates.find(
@@ -229,7 +229,7 @@ describe('MonthGridView', () => {
         task({
           title: 'Monthly repeat',
           recurrence: 'every week',
-          planning: { scheduled: '2026-07-10', time: '09:00' },
+          planning: { due: '2026-07-10', time: '09:00' },
         }),
       ],
       resolvedConfig({ startPosition: '2026-07', firstDayOfWeek: 1 }),
@@ -255,8 +255,8 @@ describe('MonthGridView', () => {
       );
     };
 
-    expect(renderRows(tasks)).toEqual([1, 2, 3, 4]);
-    expect(renderRows([...tasks].reverse())).toEqual([1, 2, 3, 4]);
+    expect(renderRows(tasks)).toEqual([1, 2, 3, 5]);
+    expect(renderRows([...tasks].reverse())).toEqual([1, 2, 3, 5]);
   });
 
   it('keeps a multi-day task in one grid row when an earlier local task exists on one day', () => {
@@ -272,7 +272,7 @@ describe('MonthGridView', () => {
         }),
         task({
           title: 'Local morning task',
-          planning: { scheduled: '2026-07-30', time: '09:00' },
+          planning: { due: '2026-07-30', time: '09:00' },
           source: { filePath: 'local.md', line: 20 },
         }),
       ],
@@ -309,7 +309,7 @@ describe('MonthGridView', () => {
       ['15 span', '20 compact', '09 span', 'Untimed span'].map((title) =>
         monthGridRowFor(container, '2026-07-30', title),
       ),
-    ).toEqual([1, 2, 3, 4]);
+    ).toEqual([1, 2, 3, 5]);
   });
 
   it('patches only task layers while retaining month headers, rows, day cells, and static listeners', () => {
@@ -482,7 +482,7 @@ describe('MonthGridView', () => {
     });
     const single = task({
       title: 'Single',
-      planning: { scheduled: '2026-07-15' },
+      planning: { due: '2026-07-15' },
       source: { line: 2 },
     });
 
@@ -894,13 +894,13 @@ describe('MonthGridView', () => {
       title: 'Deadline',
       tags: ['#work'],
       priority: 'A',
-      planning: { scheduled: '2026-07-10', due: '2026-07-15' },
+      planning: { due: '2026-07-15' },
     });
 
     view.render(container, [t], resolvedConfig({ startPosition: '2026-07' }));
 
     const root = container.querySelector(
-      '[data-mg-date="2026-07-15"] .abyss-mg-deadline-marker',
+      '[data-mg-date="2026-07-15"] .abyss-mg-plain',
     ) as HTMLElement;
     expect(root.style.getPropertyValue('--abyss-tag-color')).toBe('#3498db');
     expect(root.hasAttribute('data-priority')).toBe(false);
@@ -912,18 +912,18 @@ describe('MonthGridView', () => {
     const view = new MonthGridView(callbacks());
     const t = task({
       title: 'Deadline',
-      planning: { scheduled: '2026-07-10', due: '2026-07-15' },
+      planning: { due: '2026-07-15' },
     });
 
     view.render(container, [t], resolvedConfig({ startPosition: '2026-07' }));
 
     const root = container.querySelector(
-      '[data-mg-date="2026-07-15"] .abyss-mg-deadline-marker',
+      '[data-mg-date="2026-07-15"] .abyss-mg-plain',
     ) as HTMLElement;
     const identityRule = declarationsForRuleContaining(
       '.abyss-tg-block',
       '.abyss-mg-plain',
-      '.abyss-mg-deadline-marker',
+      '.abyss-mg-plain',
     );
     expect(root.style.getPropertyValue('--abyss-tag-color')).toBe('');
     expect(root.hasAttribute('data-priority')).toBe(false);
@@ -934,7 +934,7 @@ describe('MonthGridView', () => {
     expect(identityRule).toMatch(
       /box-shadow\s*:\s*inset 0 0 0 1px var\(--abyss-calendar-border\)/u,
     );
-    expect(css).not.toMatch(/\.abyss-mg-deadline-marker\[data-priority=/u);
+    expect(css).not.toMatch(/\.abyss-mg-plain\[data-priority=/u);
   });
 
   it('uses event contrast for both native Month drag origins', () => {
@@ -1129,10 +1129,10 @@ describe('MonthGridView', () => {
     const container = freshContainer();
     const cbs = callbacks();
     const view = new MonthGridView(cbs);
-    const t = task({ title: 'Deadline', planning: { due: '2026-07-15', scheduled: '2026-07-10' } });
+    const t = task({ title: 'Deadline', planning: { due: '2026-07-15' } });
     view.render(container, [t], resolvedConfig({ startPosition: '2026-07' }));
     const marker = container.querySelector(
-      '[data-mg-date="2026-07-15"] .abyss-mg-deadline-marker',
+      '[data-mg-date="2026-07-15"] .abyss-mg-plain',
     ) as HTMLElement;
     marker.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     expect(cbs.onTaskSelect).toHaveBeenCalledWith(t);
@@ -1143,10 +1143,10 @@ describe('MonthGridView', () => {
     const container = freshContainer();
     const cbs = callbacks();
     const view = new MonthGridView(cbs);
-    const t = task({ title: 'Deadline', planning: { due: '2026-07-15', scheduled: '2026-07-10' } });
+    const t = task({ title: 'Deadline', planning: { due: '2026-07-15' } });
     view.render(container, [t], resolvedConfig({ startPosition: '2026-07' }));
     const marker = container.querySelector(
-      '[data-mg-date="2026-07-15"] .abyss-mg-deadline-marker',
+      '[data-mg-date="2026-07-15"] .abyss-mg-plain',
     ) as HTMLElement;
     marker.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
     expect(cbs.onTaskClick).toHaveBeenCalledWith(t);
@@ -1208,10 +1208,10 @@ describe('MonthGridView', () => {
     const container = freshContainer();
     const cbs = callbacks();
     const view = new MonthGridView(cbs);
-    const t = task({ title: 'Deadline', planning: { due: '2026-07-15', scheduled: '2026-07-10' } });
+    const t = task({ title: 'Deadline', planning: { due: '2026-07-15' } });
     view.render(container, [t], resolvedConfig({ startPosition: '2026-07' }));
     const markerEl = container.querySelector(
-      '[data-mg-date="2026-07-15"] .abyss-mg-deadline-marker',
+      '[data-mg-date="2026-07-15"] .abyss-mg-plain',
     ) as HTMLElement;
     const marker = markerEl.querySelector('.abyss-status-marker');
     expect(marker).not.toBeNull();
@@ -1276,10 +1276,10 @@ describe('MonthGridView', () => {
     const container = freshContainer();
     const cbs = callbacks();
     const view = new MonthGridView(cbs);
-    const t = task({ title: 'Deadline', planning: { due: '2026-07-15', scheduled: '2026-07-10' } });
+    const t = task({ title: 'Deadline', planning: { due: '2026-07-15' } });
     view.render(container, [t], resolvedConfig({ startPosition: '2026-07' }));
     const markerEl = container.querySelector(
-      '[data-mg-date="2026-07-15"] .abyss-mg-deadline-marker',
+      '[data-mg-date="2026-07-15"] .abyss-mg-plain',
     ) as HTMLElement;
     const title = markerEl.querySelector('.abyss-mg-item-title');
     expect(title).not.toBeNull();
@@ -1479,19 +1479,6 @@ describe('MonthGridView', () => {
     expect(item.getAttribute('tabindex')).toBe('0');
   });
 
-  it('deadline markers stay non-draggable', () => {
-    const container = freshContainer();
-    const view = new MonthGridView(callbacks());
-    const t = task({
-      title: 'Deadline',
-      planning: { due: '2026-07-15', scheduled: '2026-07-10' },
-      source: { filePath: 'f.md', line: 11 },
-    });
-    view.render(container, [t], resolvedConfig({ startPosition: '2026-07' }));
-    const marker = container.querySelector('.abyss-mg-deadline-marker') as HTMLElement;
-    expect(marker.hasAttribute('draggable')).toBe(false);
-  });
-
   it('a click on the status marker inside a now-draggable plain item still fires onToggle, not treated as a drag', () => {
     const container = freshContainer();
     const cbs = callbacks();
@@ -1611,10 +1598,10 @@ describe('MonthGridView', () => {
       const view = new MonthGridView({ ...callbacks(), tagGroups });
       const t = busyTask({
         title: 'Deadline',
-        planning: { due: '2026-07-15', scheduled: '2026-07-10' },
+        planning: { due: '2026-07-15' },
       });
       view.render(container, [t], resolvedConfig({ startPosition: '2026-07' }));
-      const marker = container.querySelector('.abyss-mg-deadline-marker') as HTMLElement;
+      const marker = container.querySelector('.abyss-mg-plain') as HTMLElement;
       expect(marker.querySelector('.abyss-mg-item-meta')).toBeNull();
     });
   });
@@ -1934,11 +1921,11 @@ describe('MonthGridView', () => {
         status: 'done',
         statusSymbol: 'x',
         title: 'Deadline',
-        planning: { due: '2026-07-15', scheduled: '2026-07-10' },
+        planning: { due: '2026-07-15' },
       });
       view.render(container, [t], resolvedConfig({ startPosition: '2026-07' }));
       const title = container.querySelector(
-        '[data-mg-date="2026-07-15"] .abyss-mg-deadline-marker .abyss-mg-item-title',
+        '[data-mg-date="2026-07-15"] .abyss-mg-plain .abyss-mg-item-title',
       ) as HTMLElement;
       expect(title).not.toBeNull();
       expect(title.classList.contains('is-done')).toBe(true);
@@ -1970,14 +1957,14 @@ describe('MonthGridView', () => {
         '.abyss-mg-plain',
         '.abyss-mg-block-dot',
         '.abyss-mg-span-segment',
-        '.abyss-mg-deadline-marker',
+        '.abyss-mg-plain',
       );
       const monthGhost = declarationsFor('.abyss-mg-span-continuation');
       const monthSpanGeometry = declarationsFor('.abyss-mg-span-segment');
       const compactGeometry = declarationsForRuleContaining(
         '.abyss-mg-cell-items > .abyss-mg-plain',
         '.abyss-mg-cell-items > .abyss-mg-block-dot',
-        '.abyss-mg-cell-items > .abyss-mg-deadline-marker',
+        '.abyss-mg-cell-items > .abyss-mg-plain',
       );
 
       expect(monthGrid).toMatch(/overflow-y\s*:\s*auto/u);
@@ -2012,7 +1999,7 @@ describe('MonthGridView', () => {
 describe('Month compact date range gestures', () => {
   it.each([
     { due: '2026-07-08' },
-    { scheduled: '2026-07-08' },
+    { start: '2026-07-08' },
     { due: '2026-07-08', time: '09:00', duration: 60 },
   ])('extends an ordinary compact task using day dates: %j', (planning) => {
     const container = freshContainer();
@@ -2111,9 +2098,8 @@ it.each([false, true].flatMap((child) => ['⏳', '🛫'].map((anchor) => ({ chil
     );
     expect(await h.service.execute(command)).toMatchObject({ type: 'ok' });
     const bytes = await h.read('source.md');
-    expect(bytes).toContain('📅 2026-10-09');
-    const withoutDue = bytes.replace(' 📅 2026-10-09', '');
-    expect(anchor === '⏳' ? withoutDue.replace(' 🛫 2026-10-08', '') : withoutDue).toBe(original);
+    const expected = '- [ ] Extending 🛫 2026-10-08 📅 2026-10-09';
+    expect(bytes).toBe(child ? `- [ ] Parent\n  ${expected}\n` : `${expected}\n`);
     view.patch(container, displays(), config);
     const committed = expectDefined(
       container.querySelector<HTMLElement>('[data-task-path="source.md"][data-span-kind="ghost"]'),

@@ -14,7 +14,6 @@ import type { ProviderSecrets } from '../ai/providers/ProviderSecrets';
 import type { LanguageController } from '../languages/LanguageController';
 import { uiEnglish, uiFragment, type UiKey, uiText } from '../languages/messages';
 import { extractMarkdownBodyTags } from '../markdown/markdownTagRename';
-import type { McpService } from '../mcp/settings';
 import {
   ObsidianProjectProperties,
   type ProjectPropertyCatalog,
@@ -50,7 +49,6 @@ const ignoredSourceDescription = (): string => uiText('excludeNotePathsTagsOrFro
 
 interface TaskCalendarPlugin extends Plugin {
   languages?: LanguageController;
-  mcp?: McpService | undefined;
   chatGptPlan?: ChatGptPlan;
   providerSecrets?: ProviderSecrets;
   providerModels?: ProviderModelCatalog;
@@ -382,7 +380,6 @@ export class CalendarSettingsTab extends PluginSettingTab {
     });
     this.addSection_abyssPrivate(nextContainer, 'commandMode', 'sparkles', (body) => {
       this.#providers?.render(body.createDiv());
-      this.plugin_abyssPrivate.mcp?.render(body);
     });
     this.addSection_abyssPrivate(nextContainer, 'hotkeys', 'keyboard', (body) => {
       this.#shortcuts.render(body);
@@ -608,18 +605,6 @@ export class CalendarSettingsTab extends PluginSettingTab {
           .onChange(async (value) => {
             this.plugin_abyssPrivate.settings.recurrence.newOccurrencePlacement = value as
               'before' | 'after';
-            await this.plugin_abyssPrivate.saveSettings();
-          }),
-      );
-
-    new Setting(containerEl)
-      .setName(uiText('removeScheduledDate'))
-      .setDesc(uiText('removeTheScheduledDateFromANewly'))
-      .addToggle((toggle) =>
-        toggle
-          .setValue(this.plugin_abyssPrivate.settings.recurrence.removeScheduledDate)
-          .onChange(async (value) => {
-            this.plugin_abyssPrivate.settings.recurrence.removeScheduledDate = value;
             await this.plugin_abyssPrivate.saveSettings();
           }),
       );

@@ -420,7 +420,7 @@ it.each([false, true])(
         )
       ).type,
     ).toBe('ok');
-    expect(await h.read('source.md')).toBe(source.replaceAll('2026-10-10', '2026-10-07'));
+    expect(await h.read('source.md')).toBe(source.replace('🛫 2026-10-10', '🛫 2026-10-07'));
     h.index.destroy();
   },
 );
@@ -462,9 +462,9 @@ it('clamps exact child timing and preserves its duration through subtree undo', 
 });
 
 it.each([false, true])(
-  'keeps distinct and malformed date siblings during scheduled point time moves, child=%s',
+  'keeps the start sibling and clamps duration during due point time moves, child=%s',
   async (child) => {
-    const header = '- [ ] Timed 🛫 2026-10-10 📅 malformed ⏳ 2026-10-08 ⏰ 09:00 ⏱️ 1h';
+    const header = '- [ ] Timed 🛫 2026-10-10 📅 2026-10-08 ⏰ 09:00 ⏱️ 1h';
     const source = child ? `- [ ] Parent\n  ${header}\n` : `${header}\n`;
     const h = await hierarchyHarness({ 'source.md': source, 'target.md': '- [ ] Other\n' });
     const date = localDate('2026-10-08');
@@ -478,13 +478,13 @@ it.each([false, true])(
     const command = expectDefined(
       calendarPointPatchCommand(
         taskSnapshotForCalendarOccurrence(occurrence),
-        localDate('2026-10-09'),
+        localDate('2026-10-11'),
         { type: 'set', value: localTime('23:30') },
       ),
     );
     expect((await h.service.execute(command)).type).toBe('ok');
     expect(await h.read('source.md')).toBe(
-      source.replace('⏳ 2026-10-08 ⏰ 09:00 ⏱️ 1h', '⏳ 2026-10-09 ⏰ 23:30 ⏱️ 30m'),
+      source.replace('📅 2026-10-08 ⏰ 09:00 ⏱️ 1h', '📅 2026-10-11 ⏰ 23:30 ⏱️ 30m'),
     );
     const beforeStaleAttempt = await h.read('source.md');
     await h.service.execute(command);

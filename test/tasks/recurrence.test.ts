@@ -304,28 +304,23 @@ describe('nextOccurrencePlanning', () => {
     expect(
       next('every week', {
         start: localDate('2026-08-01'),
-        scheduled: localDate('2026-08-02'),
         due: localDate('2026-08-03'),
       }),
     ).toEqual({
       type: 'next',
       planning: {
         start: '2026-08-08',
-        scheduled: '2026-08-09',
         due: '2026-08-10',
       },
       dayDelta: 7,
     });
   });
 
-  it('removes the scheduled date under policy while retaining other offsets', () => {
+  it('shifts due under a retained removeScheduledDate policy', () => {
     expect(
       nextOccurrencePlanning({
         rule: 'every day',
-        planning: {
-          scheduled: localDate('2026-08-02'),
-          due: localDate('2026-08-03'),
-        },
+        planning: { due: localDate('2026-08-03') },
         completedOn: localDate('2026-08-03'),
         policy: { removeScheduledDate: true },
       }),
@@ -336,14 +331,11 @@ describe('nextOccurrencePlanning', () => {
     });
   });
 
-  it('uses start before scheduled as the reference when scheduled is removed', () => {
+  it('uses start as the recurrence reference when due is absent', () => {
     expect(
       nextOccurrencePlanning({
         rule: 'every week on Tuesday',
-        planning: {
-          start: localDate('2026-08-01'),
-          scheduled: localDate('2026-08-03'),
-        },
+        planning: { start: localDate('2026-08-01') },
         completedOn: localDate('2026-08-03'),
         policy: { removeScheduledDate: true },
       }),
@@ -352,17 +344,6 @@ describe('nextOccurrencePlanning', () => {
       planning: { start: '2026-08-04' },
       dayDelta: 3,
     });
-  });
-
-  it('can use a removed scheduled date solely as the recurrence anchor', () => {
-    expect(
-      nextOccurrencePlanning({
-        rule: 'every day',
-        planning: { scheduled: localDate('2026-08-03') },
-        completedOn: localDate('2026-08-03'),
-        policy: { removeScheduledDate: true },
-      }),
-    ).toEqual({ type: 'next', planning: {}, dayDelta: 1 });
   });
 
   it('preserves time and duration while shifting planning dates', () => {

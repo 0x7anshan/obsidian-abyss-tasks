@@ -145,7 +145,7 @@ function unchangedSaveEvidence(): TurnEvidence {
     complete: true,
     truncated: false,
     markdownTitle: 'Calibrate gauge',
-    dates: { scheduled: '2027-02-03' },
+    dates: { due: '2027-02-03' },
     tags: ['#shop'],
     description: 'Keep pressure steady',
   };
@@ -609,7 +609,7 @@ describe('focused offline refinement oracle qualification', () => {
       expect(expected.trees).toEqual([
         {
           markdownTitle: 'Calibrate the orchard gauge',
-          dates: { scheduled: '2026-11-20' },
+          dates: { due: '2026-11-20' },
           time: undefined,
           durationMinutes: undefined,
           recurrence: undefined,
@@ -664,18 +664,18 @@ describe('focused offline refinement oracle qualification', () => {
     for (const turn of item.turns) {
       expect(turn.expect.publicTrees?.[0]).toMatchObject({
         markdownTitle: 'Calibrate the orchard gauge',
-        dates: { scheduled: '2026-11-12' },
+        dates: { due: '2026-11-12' },
         comments: [],
       });
     }
     const dateEdit = expectDefined(item.turns[2]).expect;
     const pending = expectDefined(dateEdit.trees?.[0]) as {
       markdownTitle?: string;
-      dates?: { scheduled?: string };
+      dates?: { due?: string };
       comments?: Array<{ text: unknown }>;
     };
     expect(pending.markdownTitle).toBe('Calibrate the orchard gauge');
-    expect(pending.dates?.scheduled).toBe('2026-11-20');
+    expect(pending.dates?.due).toBe('2026-11-20');
     expect(pending.comments).toBeUndefined();
     expect(dateEdit.retainPreviousTasks).toBe(true);
     expect(dateEdit.taskSources).toEqual([{ path: 'a.md', line: 0, kind: 'edit' }]);

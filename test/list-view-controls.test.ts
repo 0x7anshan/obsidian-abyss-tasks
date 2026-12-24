@@ -484,11 +484,9 @@ describe('task collection view controls', () => {
         }
         if (view === 'timeline') {
           choose('Scale', 'Week');
-          choose('Scheduled', 'Hidden');
           choose('Undated tasks', 'Hidden');
           expect(state.get('centerListViewState').timeline).toMatchObject({
             scale: 'week',
-            showScheduled: false,
             showUnscheduled: false,
           });
         }

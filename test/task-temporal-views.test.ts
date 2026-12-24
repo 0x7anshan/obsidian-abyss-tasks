@@ -40,7 +40,6 @@ it.each(['list', 'kanban', 'timeline'] as const)(
           `- [-] qa cancelled today ❌ ${today}`,
           `- [-] qa cancelled future 📅 ${tomorrow} ❌ ${yesterday}`,
           `- [ ] qa rescheduled 🛫 ${yesterday} 📅 ${yesterday} ⏳ ${tomorrow}`,
-          `- [ ] qa scheduled before start 🛫 ${tomorrow} 📅 ${tomorrow} ⏳ ${today}`,
         ].join('\n'),
       },
       settings,
@@ -65,7 +64,6 @@ it.each(['list', 'kanban', 'timeline'] as const)(
           'qa ongoing',
           'qa overdue',
           'qa rescheduled',
-          'qa scheduled before start',
           'qa today',
         ]);
         const rows = h.panel['mountedRows_abyssPrivate'].rows;
@@ -81,12 +79,7 @@ it.each(['list', 'kanban', 'timeline'] as const)(
         });
         h.query(query);
         await h.completed();
-        expect(titles()).toEqual([
-          'qa future',
-          'qa ongoing',
-          'qa rescheduled',
-          'qa scheduled before start',
-        ]);
+        expect(titles()).toEqual(['qa future', 'qa ongoing']);
       }
     } finally {
       h.dispose();

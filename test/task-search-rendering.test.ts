@@ -1071,7 +1071,7 @@ it.each([
   },
 );
 
-it('deduplicates equal due/scheduled values with both accessible meanings and ordinary time', async () => {
+it('uses due for equal legacy scheduled and due values with ordinary time', async () => {
   const source = '- [ ] root 📅 2026-11-30 ⏳ 2026-11-30 ⏰ 09:30 🔁 every day #unmatched';
   const h = await mountCanonicalSearchUi({ 'a.md': source }, structuredClone(DEFAULT_SETTINGS));
   try {
@@ -1080,7 +1080,7 @@ it('deduplicates equal due/scheduled values with both accessible meanings and or
     const date = expectDefined(
       h.root.querySelector<HTMLElement>('.abyss-task-meta-right [role="group"]'),
     );
-    expect(date.getAttribute('aria-label')).toBe('scheduled: 2026-11-30; due: 2026-11-30');
+    expect(date.getAttribute('aria-label')).toBe('due: 2026-11-30');
     expect(h.root.querySelectorAll('.abyss-task-date-part')).toHaveLength(1);
     expect(h.root.querySelectorAll('.abyss-recurrence-badge')).toHaveLength(0);
     expect(date.querySelector('mark')).toBeNull();
@@ -1202,7 +1202,6 @@ it.each([
   ['start', '🛫', '2026-11-30'],
   ['completion', '✅', '2026-11-30'],
   ['cancelled', '❌', '2026-11-30'],
-  ['scheduled', '⏳', '2026-11-30'],
   ['due', '📅', '2026-11-30'],
   ['time', '⏰', '09:30'],
   ['priority', '⏫', 'B'],
@@ -1220,7 +1219,7 @@ it.each([
         h.root.querySelector<HTMLElement>(`.abyss-task-meta-right [aria-label="${key}: ${value}"]`),
       );
       expect(h.root.querySelectorAll('.abyss-comment-text, .abyss-task-desc')).toHaveLength(0);
-      if (key === 'due' || key === 'scheduled') {
+      if (key === 'due') {
         expect(group.matches('.abyss-task-date-part')).toBe(true);
         group.click();
         expect(h.panel['searchView_abyssPrivate'].list.filters).toEqual([{ type: 'date', value }]);

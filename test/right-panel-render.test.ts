@@ -2317,7 +2317,7 @@ describe('RightPanel popovers', () => {
     }
   });
 
-  it('clears a scheduled-only task through the visible Date chip and refreshes the UI', async () => {
+  it('clears a legacy scheduled-only task through the visible Date chip and refreshes the UI', async () => {
     const ref: TaskRef = { filePath: 'f.md', line: 0, revision: 'old' };
     const freshRef: TaskRef = { ...ref, revision: 'fresh' };
     const fresh: TaskSnapshot = {
@@ -2357,7 +2357,7 @@ describe('RightPanel popovers', () => {
       Object.assign(
         task({
           title: 'Scheduled',
-          planning: { scheduled: '2026-07-05' },
+          planning: { due: '2026-07-05' },
           source: {
             filePath: 'f.md',
             originalMarkdown: '- [ ] Scheduled ⏳ 2026-07-05',
@@ -2379,10 +2379,9 @@ describe('RightPanel popovers', () => {
     expect(execute).toHaveBeenCalledWith({
       type: 'patch',
       target: { type: 'task', ref },
-      patch: { scheduled: { type: 'clear' } },
+      patch: { due: { type: 'clear' } },
     });
     expect(el2Text(el, '.abyss-chips-row .abyss-chip')).toContain('Date');
-    expect(el.querySelector('.abyss-chip-scheduled')).toBeNull();
   });
 
   it('time chip click → popover has both a time input and a duration input', async () => {
@@ -3538,15 +3537,17 @@ describe('RightPanel Start/Plan badges (round-pill, unified with due/time/priori
     expect(addBtn).not.toBeNull();
   });
 
-  it('a task with scheduled set shows a value-bearing (non-empty) scheduled badge in the top row', async () => {
+  it('a task with due set shows a value-bearing Date badge in the top row', async () => {
     const { state, el } = await makePanel();
     state.set('taskStack', [
       task({
-        title: 'Sched',
-        planning: { scheduled: '2026-07-05' },
+        title: 'Dated',
+        planning: { due: '2026-07-05' },
       }),
     ]);
-    const chip = el.querySelector('.abyss-chip-scheduled');
+    const chip = Array.from(el.querySelectorAll<HTMLElement>('.abyss-chips-row .abyss-chip')).find(
+      (candidate) => candidate.textContent.startsWith('📅'),
+    );
     expect(chip?.textContent).toContain('5 Jul');
     expect(chip?.classList.contains('abyss-chip-empty')).toBe(false);
   });
@@ -3564,7 +3565,7 @@ describe('RightPanel Start/Plan badges (round-pill, unified with due/time/priori
     expect(chip?.classList.contains('abyss-chip-empty')).toBe(false);
   });
 
-  it('the "+" control\'s menu offers both Start and Plan when neither is set', async () => {
+  it('the "+" control\'s menu offers Start when it is unset', async () => {
     const frame = activeDocument.body.createEl('iframe');
     const ownerDocument = expectDefined(frame.contentDocument);
     const { state, el, panel } = await makePanel();
@@ -3581,7 +3582,7 @@ describe('RightPanel Start/Plan badges (round-pill, unified with due/time/priori
       expect(firstItem.tabIndex).toBe(0);
       expect(ownerDocument.activeElement).toBe(firstItem);
       expect(menu.textContent).toContain('Start');
-      expect(menu.textContent).toContain('Plan');
+      expect(menu.textContent).not.toContain('Plan');
 
       firstItem.dispatchEvent(
         new (expectDefined(ownerDocument.defaultView).KeyboardEvent)('keydown', {
@@ -3629,34 +3630,16 @@ describe('RightPanel Start/Plan badges (round-pill, unified with due/time/priori
       Array.from(menu.querySelectorAll('.abyss-add-date-menu-item')).map(
         (item) => item.textContent,
       ),
-    ).toEqual(['🛫 Start', '⏳ Plan']);
+    ).toEqual(['🛫 Start']);
     measure.mockRestore();
   });
 
-  it('the "+" control\'s menu offers only the currently-unset field when the other is already set', async () => {
+  it('the "+" control does not render once Start is set', async () => {
     const { state, el } = await makePanel();
     state.set('taskStack', [
       task({
-        title: 'Sched',
-        planning: { scheduled: '2026-07-05' },
-      }),
-    ]);
-    // Plan is set, so it renders as a normal pill and is no longer offered in the menu.
-    expect(el.querySelector('.abyss-chip-scheduled')).not.toBeNull();
-    const addBtn = expectDefined(el.querySelector<HTMLElement>('.abyss-chip-add-date'));
-    click(addBtn);
-    const menu = el.querySelector('.abyss-add-date-menu');
-    expect(menu).not.toBeNull();
-    expect(menu?.textContent).toContain('Start');
-    expect(menu?.textContent).not.toContain('Plan');
-  });
-
-  it('the "+" control does not render once both Start and Plan are set', async () => {
-    const { state, el } = await makePanel();
-    state.set('taskStack', [
-      task({
-        title: 'Both',
-        planning: { start: '2026-07-01', scheduled: '2026-07-05' },
+        title: 'Started',
+        planning: { start: '2026-07-01' },
       }),
     ]);
     expect(el.querySelector('.abyss-chip-add-date')).toBeNull();
@@ -3680,22 +3663,6 @@ describe('RightPanel Start/Plan badges (round-pill, unified with due/time/priori
     expect(popover?.querySelector('input[type="date"]')).not.toBeNull();
   });
 
-  it('clicking "Plan" in the "+" menu opens the same date popover style used for the due-date chip', async () => {
-    const { state, el } = await makePanel();
-    state.set('taskStack', [task({ title: 'Dated', planning: { due: '2026-06-25' } })]);
-    const addBtn = expectDefined(el.querySelector<HTMLElement>('.abyss-chip-add-date'));
-    click(addBtn);
-    const planOption = expectDefined(
-      Array.from(el.querySelectorAll<HTMLElement>('.abyss-add-date-menu-item')).find((o) =>
-        o.textContent.includes('Plan'),
-      ),
-    );
-    click(planOption);
-    const popover = el.querySelector('.abyss-date-popover');
-    expect(popover).not.toBeNull();
-    expect(popover?.querySelector('input[type="date"]')).not.toBeNull();
-  });
-
   it('setting a Start date via the "+" menu delegates a typed planning command', async () => {
     const ref: TaskRef = { filePath: 'f.md', line: 0, revision: 'revision' };
     const execute = vi.fn<TaskApplicationApi['execute']>().mockResolvedValue({
@@ -3706,17 +3673,17 @@ describe('RightPanel Start/Plan badges (round-pill, unified with due/time/priori
       queries: taskQueryApi(),
       execute,
     };
-    const { state, app, el } = await makePanel({ 'f.md': '- [ ] Dated 📅 2026-06-25\n' }, tasks);
+    const { state, app, el } = await makePanel({ 'f.md': '- [ ] Dated 📅 2026-07-10\n' }, tasks);
     state.set('taskStack', [
       Object.assign(
         task({
           title: 'Dated',
-          planning: { due: '2026-06-25' },
+          planning: { due: '2026-07-10' },
           source: {
             filePath: 'f.md',
             line: 0,
-            originalMarkdown: '- [ ] Dated 📅 2026-06-25',
-            originalBlock: '- [ ] Dated 📅 2026-06-25',
+            originalMarkdown: '- [ ] Dated 📅 2026-07-10',
+            originalBlock: '- [ ] Dated 📅 2026-07-10',
           },
         }),
         { ref },
@@ -3741,10 +3708,10 @@ describe('RightPanel Start/Plan badges (round-pill, unified with due/time/priori
       target: { type: 'task', ref },
       patch: { start: { type: 'set', value: '2026-07-01' } },
     });
-    expect(await readMd(app, 'f.md')).toBe('- [ ] Dated 📅 2026-06-25\n');
+    expect(await readMd(app, 'f.md')).toBe('- [ ] Dated 📅 2026-07-10\n');
   });
 
-  it('a SubTask (no duration field) offers the "+" control for its own unset Start/Plan — not gated on the removed Planning disclosure', async () => {
+  it('a SubTask (no duration field) offers the "+" control for its own unset Start — not gated on the removed Planning disclosure', async () => {
     const { state, el } = await makePanel();
     const sub = subtask({
       title: 'sub-thing',

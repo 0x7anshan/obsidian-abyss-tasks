@@ -33,7 +33,7 @@ describe('sealed preparation refresh', () => {
         {
           type: 'patch',
           target: { type: 'subtask', ref: child.ref },
-          patch: { scheduled: { type: 'set', value: localDate('2026-08-02') } },
+          patch: { due: { type: 'set', value: localDate('2026-08-02') } },
         },
       ]),
     );
@@ -60,14 +60,14 @@ describe('sealed preparation refresh', () => {
       refreshed.partitionFields([
         {
           target: { type: 'subtask', ref: expectDefined(refreshed.after?.subtasks[1]).ref },
-          fields: ['scheduled'],
+          fields: ['due'],
         },
       ]),
     );
     const selected = ready(partition.selected);
     expect(selected.before).toEqual(current);
     expect((await selected.commit()).type).toBe('ok');
-    expect(h.index.list()[1]?.subtasks.map((node) => node.planning.scheduled)).toEqual([
+    expect(h.index.list()[1]?.subtasks.map((node) => node.planning.due)).toEqual([
       undefined,
       localDate('2026-08-02'),
     ]);
@@ -90,14 +90,14 @@ describe('sealed preparation refresh', () => {
             target: { type: 'task', ref: h.root.ref },
             patch: {
               markdownTitle: { type: 'set', value: 'Pending' },
-              scheduled: { type: 'set', value: localDate('2026-08-02') },
+              due: { type: 'set', value: localDate('2026-08-02') },
             },
           },
         ]),
       );
       const partition = expectDefined(
         full.partitionFields([
-          { target: { type: 'task', ref: expectDefined(full.after).ref }, fields: ['scheduled'] },
+          { target: { type: 'task', ref: expectDefined(full.after).ref }, fields: ['due'] },
         ]),
       );
       const selected = ready(partition.selected);
@@ -660,7 +660,7 @@ it('keeps the native anchor when caller evidence mutates during refresh readback
       {
         type: 'patch',
         target: { type: 'task', ref: h.root.ref },
-        patch: { scheduled: { type: 'set', value: localDate('2026-08-02') } },
+        patch: { due: { type: 'set', value: localDate('2026-08-02') } },
       },
     ]),
   );
@@ -674,7 +674,7 @@ it('keeps the native anchor when caller evidence mutates during refresh readback
   expect((await refreshed.refresh(h.root)).type).toBe('ready');
   const partition = expectDefined(
     refreshed.partitionFields([
-      { target: { type: 'task', ref: expectDefined(refreshed.after).ref }, fields: ['scheduled'] },
+      { target: { type: 'task', ref: expectDefined(refreshed.after).ref }, fields: ['due'] },
     ]),
   );
   const selected = ready(partition.selected);

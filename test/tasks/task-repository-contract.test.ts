@@ -345,7 +345,7 @@ describe('ObsidianTaskRepository planning contract', () => {
     },
   );
 
-  it('reschedules scheduled before due and adds due when neither exists', async () => {
+  it('reschedules the due date, drops a legacy scheduled token, and adds due when neither exists', async () => {
     const source = '- [ ] both ⏳ 2026-07-10 📅 2026-07-20\n- [ ] plain\n';
     const h = await harness({ 'tasks.md': source });
     const first = await h.repository.edit({
@@ -355,7 +355,8 @@ describe('ObsidianTaskRepository planning contract', () => {
     });
     expect(first).toMatchObject({ type: 'committed', changed: true });
     let content = await read(h.app, 'tasks.md');
-    expect(content).toContain('⏳ 2026-07-11 📅 2026-07-20');
+    expect(content).toContain('- [ ] both 📅 2026-07-11');
+    expect(content).not.toContain('⏳');
 
     const second = await h.repository.edit({
       type: 'reschedule',

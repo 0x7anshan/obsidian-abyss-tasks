@@ -18,7 +18,6 @@ export const ruleCatalog = {
     onCompletion: enumOps,
     tags: ['has', 'lacks', 'subtree'],
     start: dayOps,
-    scheduled: dayOps,
     due: [...dayOps, 'withinNext'],
     created: dayOps,
     completion: dayOps,
@@ -32,7 +31,7 @@ export const ruleCatalog = {
     linkedNote: ['underFolder'],
     running: enumOps,
   },
-  dates: ['start', 'scheduled', 'due', 'created', 'completion', 'cancelled'],
+  dates: ['start', 'due', 'created', 'completion', 'cancelled'],
   categories: ['todo', 'in-progress', 'done', 'cancelled'],
   priorities: ['A', 'B', 'C', 'D', 'E', 'F'],
   onCompletion: ['keep', 'delete'],
@@ -47,8 +46,8 @@ export const ruleCatalog = {
     setPriority: { fields: ['priority'] },
     setTime: { fields: ['time'] },
     setDuration: { fields: ['duration'] },
-    clear: { fields: ['priority', 'start', 'scheduled', 'due', 'time', 'duration', 'description'] },
-    setDate: { fields: ['start', 'scheduled', 'due'] },
+    clear: { fields: ['priority', 'start', 'due', 'time', 'duration', 'description'] },
+    setDate: { fields: ['start', 'due'] },
     addTag: { fields: ['tags'] },
     removeTag: { fields: ['tags'] },
     copyParentTags: { fields: ['tags'] },
@@ -216,7 +215,7 @@ export type RuleIntent = {
 } & (
   | Change<'title' | 'status', string>
   | (Change<'comment', string> & { readonly commentId: string })
-  | Change<'description' | 'due' | 'scheduled' | 'start' | 'time', string | null>
+  | Change<'description' | 'due' | 'start' | 'time', string | null>
   | Change<'duration', number | null>
   | Change<'priority', TaskPriority>
   | Change<'tags', readonly string[]>

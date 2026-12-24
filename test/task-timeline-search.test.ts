@@ -66,7 +66,7 @@ it('switches Tasks to Timeline with shared search, exact descendant cards and in
   const h = await mountCanonicalSearchUi(
     {
       'tasks.md':
-        '- [ ] parent\n  - [ ] needle child #inbox 🛫 2026-10-24 📅 2026-10-26 ⏳ 2026-10-28\n- [x] needle done #inbox\n- [ ] unrelated #inbox',
+        '- [ ] parent\n  - [ ] needle child #inbox 📅 2026-10-28\n- [x] needle done #inbox\n- [ ] unrelated #inbox',
     },
     settings,
     'tasks',
@@ -89,9 +89,7 @@ it('switches Tasks to Timeline with shared search, exact descendant cards and in
     expect(done.classList.contains('is-done')).toBe(true);
     expect(h.root.querySelectorAll('.abyss-task-timeline-row.is-done')).toHaveLength(1);
     expect(
-      h.root.querySelectorAll(
-        '.abyss-task-timeline-scheduled-track:not([hidden]) .abyss-project-timeline-bar',
-      ),
+      h.root.querySelectorAll('.abyss-task-timeline-row:not(.is-done) .abyss-project-timeline-bar'),
     ).toHaveLength(1);
     expectDefined(h.root.querySelector<HTMLButtonElement>('[aria-label="List view"]')).click();
     await h.completed();

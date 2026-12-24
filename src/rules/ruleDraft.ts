@@ -40,7 +40,6 @@ const predicates: Record<RuleField, (statuses: RuleStatusCatalog) => PredicateIn
   time: () => ({ field: 'time', op: 'present' }),
   duration: () => ({ field: 'duration', op: 'present' }),
   start: () => ({ field: 'start', op: 'empty' }),
-  scheduled: () => ({ field: 'scheduled', op: 'empty' }),
   due: () => ({ field: 'due', op: 'empty' }),
   created: () => ({ field: 'created', op: 'present' }),
   completion: () => ({ field: 'completion', op: 'present' }),

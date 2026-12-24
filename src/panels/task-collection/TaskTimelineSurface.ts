@@ -26,6 +26,7 @@ import { planTaskTimelineEdit, taskTimelineDates } from '../../task-lists/taskTi
 import type { TaskTimelineSettings } from '../../task-lists/taskTimelineSettings';
 import {
   sameTaskNodeRef,
+  taskDatesLocked,
   type TaskNodeSnapshot,
   type TaskPatch,
   type TaskPlanning,
@@ -63,7 +64,6 @@ import type { TaskCollectionSurface } from './TaskCollectionSurface';
 interface TaskTimelineSource extends TimelineRangeSource {
   readonly key: string;
   readonly task: TaskNodeSnapshot;
-  readonly part: 'range' | 'scheduled';
 }
 interface TaskTimelineActions<T> {
   settings(): TaskTimelineSettings;
@@ -88,8 +88,6 @@ interface TimelineMount<T> {
   readonly track: HTMLElement;
   readonly bar: HTMLElement;
   readonly state: HTMLButtonElement;
-  readonly scheduledTrack: HTMLElement;
-  readonly scheduled: HTMLElement;
 }
 export interface TaskTimelineScrollPosition {
   readonly rows: TaskListScrollPosition;
@@ -112,7 +110,6 @@ function bounds(range: ProjectTimelineRange): readonly string[] {
   return range.kind === 'open-start' ? [range.endDay] : [];
 }
 type RevealResult = HTMLElement | 'pending' | undefined;
-const scheduledSuffix = '\u0000scheduled';
 
 /** Existing task cards and row receipts under the same compact calendar used by Projects. */
 export class TaskTimelineSurface<T> implements TaskCollectionSurface<T> {
@@ -201,9 +198,8 @@ export class TaskTimelineSurface<T> implements TaskCollectionSurface<T> {
       scroll: options.scroll,
       window: () => this.#window(),
       captureRangeSource: (identity) => this.#capture(identity),
-      sameSource: (a, b) => sameTaskNodeRef(a.task.target, b.task.target) && a.part === b.part,
-      plan: (source, intent) =>
-        planTaskTimelineEdit(source.task.node.planning, intent, source.part),
+      sameSource: (a, b) => sameTaskNodeRef(a.task.target, b.task.target),
+      plan: (source, intent) => planTaskTimelineEdit(source.task.node.planning, intent),
       commitRangeEdit: async ({ source, intent }) => ({
         changed: await this.#commit(source, intent),
       }),
@@ -212,10 +208,10 @@ export class TaskTimelineSurface<T> implements TaskCollectionSurface<T> {
       },
       finishEditor: () => Promise.resolve(true),
       selectRange: (identity, focus) => {
-        actions.select(this.#key(identity), focus);
+        actions.select(identity, focus);
       },
       clickRange: (identity) => {
-        actions.inspect?.(this.#key(identity));
+        actions.inspect?.(identity);
       },
       pinsChanged: () => {
         this.#syncPins();
@@ -309,7 +305,6 @@ export class TaskTimelineSurface<T> implements TaskCollectionSurface<T> {
       presentation.revision,
       settings.descriptionLines,
       settings.showMetadata,
-      settings.showScheduled,
     ]);
     this.options.host.dataset['descriptionLines'] = String(settings.descriptionLines);
     this.options.host.toggleClass('abyss-task-timeline--hide-metadata', !settings.showMetadata);
@@ -331,12 +326,7 @@ export class TaskTimelineSurface<T> implements TaskCollectionSurface<T> {
   }
   #revealDates(task: T): void {
     const dates = taskTimelineDates(this.actions.planning(task));
-    const range =
-      dates.range.kind === 'unscheduled' &&
-      dates.scheduled !== undefined &&
-      this.actions.settings().showScheduled
-        ? { kind: 'open-end' as const, startDay: dates.scheduled }
-        : dates.range;
+    const range = dates.range;
     const first = bounds(range)[0];
     if (first !== undefined && (this.#pendingCenter !== undefined || !this.#rangeVisible(range))) {
       this.#pendingCenter = ordinal(first) + 0.5;
@@ -393,32 +383,21 @@ export class TaskTimelineSurface<T> implements TaskCollectionSurface<T> {
     this.options.host.style.removeProperty('--abyss-project-timeline-track-width');
     delete this.options.host.dataset['descriptionLines'];
   }
-  #key(identity: string): string {
-    return identity.endsWith(scheduledSuffix)
-      ? identity.slice(0, -scheduledSuffix.length)
-      : identity;
-  }
   #capture(
     identity: string,
   ):
     | { readonly kind: 'ready'; readonly source: TaskTimelineSource }
     | { readonly kind: 'rejected'; readonly reason: string } {
-    const key = this.#key(identity);
-    const task = this.actions.snapshot(key);
-    if (this.#destroyed || this.#suspended || task === undefined || this.rows.indexOf(key) < 0)
+    const task = this.actions.snapshot(identity);
+    if (this.#destroyed || this.#suspended || task === undefined || this.rows.indexOf(identity) < 0)
       return { kind: 'rejected', reason: uiText('thisTaskIsNoLongerAvailableIn') };
-    const part = identity.endsWith(scheduledSuffix) ? 'scheduled' : 'range';
     const planning = task.node.planning;
-    const range =
-      part === 'scheduled'
-        ? taskTimelineDates({
-            ...(planning.scheduled === undefined ? {} : { start: planning.scheduled }),
-          }).range
-        : taskTimelineDates(planning).range;
-    return { kind: 'ready', source: { occurrenceId: identity, key, task, part, range } };
+    const range = taskTimelineDates(planning).range;
+    return { kind: 'ready', source: { occurrenceId: identity, key: identity, task, range } };
   }
   async #commit(source: TaskTimelineSource, intent: ProjectTimelineEditIntent): Promise<boolean> {
-    const plan = planTaskTimelineEdit(source.task.node.planning, intent, source.part);
+    if (taskDatesLocked(source.task.node)) return false;
+    const plan = planTaskTimelineEdit(source.task.node.planning, intent);
     if (plan.kind === 'rejected') {
       this.#report(plan.reason);
       return false;
@@ -437,7 +416,7 @@ export class TaskTimelineSurface<T> implements TaskCollectionSurface<T> {
   }
   #syncPins(): void {
     if (this.#destroyed) return;
-    const keys = new Set(this.#interaction.pinnedOccurrences().map((key) => this.#key(key)));
+    const keys = new Set(this.#interaction.pinnedOccurrences());
     for (const [key, release] of this.#pins) {
       if (!keys.has(key)) {
         this.#pins.delete(key);
@@ -473,14 +452,6 @@ export class TaskTimelineSurface<T> implements TaskCollectionSurface<T> {
       cls: 'abyss-project-timeline-state',
       attr: { type: 'button' },
     });
-    const scheduledTrack = track.createDiv({
-      cls: 'abyss-project-timeline-track abyss-task-timeline-scheduled-track',
-    });
-    scheduledTrack.dataset['occurrenceId'] = row.key + scheduledSuffix;
-    const scheduled = scheduledTrack.createDiv({
-      cls: 'abyss-project-timeline-bar',
-      attr: { tabindex: '0', role: 'button', 'data-timeline-part': 'bar' },
-    });
     const mount: TimelineMount<T> = {
       row,
       element,
@@ -488,8 +459,6 @@ export class TaskTimelineSurface<T> implements TaskCollectionSurface<T> {
       track,
       bar,
       state,
-      scheduledTrack,
-      scheduled,
     };
     this.#mounts.set(row.key, mount);
     const unbind = this.#bindRow(mount);
@@ -533,7 +502,7 @@ export class TaskTimelineSurface<T> implements TaskCollectionSurface<T> {
   }
   #keydown(event: KeyboardEvent, mount: TimelineMount<T>): void {
     const target = event.target;
-    if (target !== mount.bar && target !== mount.scheduled && target !== mount.track) return;
+    if (target !== mount.bar && target !== mount.track) return;
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       if (target === mount.track) this.actions.openDates(mount.row.key, mount.track);
@@ -543,14 +512,15 @@ export class TaskTimelineSurface<T> implements TaskCollectionSurface<T> {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     event.preventDefault();
     event.stopPropagation();
-    this.#keyboardEdit(mount, target === mount.scheduled, event);
+    this.#keyboardEdit(mount, event);
   }
-  #keyboardEdit(mount: TimelineMount<T>, scheduled: boolean, event: KeyboardEvent): void {
-    const captured = this.#capture(mount.row.key + (scheduled ? scheduledSuffix : ''));
+  #keyboardEdit(mount: TimelineMount<T>, event: KeyboardEvent): void {
+    const captured = this.#capture(mount.row.key);
     if (captured.kind !== 'ready') return;
     const deltaDays = event.key === 'ArrowLeft' ? -1 : 1;
-    const intent: ProjectTimelineEditIntent =
-      event.shiftKey && !scheduled ? { type: 'adjustEnd', deltaDays } : { type: 'move', deltaDays };
+    const intent: ProjectTimelineEditIntent = event.shiftKey
+      ? { type: 'adjustEnd', deltaDays }
+      : { type: 'move', deltaDays };
     void this.#commit(captured.source, intent).catch((error: unknown) => {
       this.#report(error);
     });
@@ -561,23 +531,6 @@ export class TaskTimelineSurface<T> implements TaskCollectionSurface<T> {
     patchTimelineToday(mount.track, this.#window(), this.actions.now());
     this.#patchBar(mount.bar, dates.range);
     mount.bar.setAttribute('aria-label', this.#rangeLabel(dates.range));
-    const scheduledRange: ProjectTimelineRange =
-      dates.scheduled === undefined
-        ? { kind: 'unscheduled' }
-        : { kind: 'open-end', startDay: dates.scheduled };
-    this.#patchBar(mount.scheduled, scheduledRange);
-    mount.scheduledTrack.hidden =
-      !this.actions.settings().showScheduled || dates.scheduled === undefined;
-    mount.scheduled.setAttribute(
-      'aria-label',
-      uiText('scheduledValue', { value: dates.scheduled ?? '' }),
-    );
-    mount.element.toggleClass(
-      'has-scheduled-range',
-      !mount.scheduledTrack.hidden &&
-        dates.range.kind !== 'unscheduled' &&
-        dates.range.kind !== 'malformed',
-    );
     this.#patchState(
       mount,
       dates,
@@ -603,12 +556,7 @@ export class TaskTimelineSurface<T> implements TaskCollectionSurface<T> {
     visibleStart: number,
     offsets = this.#stateOffsets,
   ): void {
-    const range =
-      dates.range.kind === 'unscheduled' &&
-      dates.scheduled !== undefined &&
-      this.actions.settings().showScheduled
-        ? { kind: 'open-end' as const, startDay: dates.scheduled }
-        : dates.range;
+    const range = dates.range;
     patchTimelineRangeStateOffsets(mount.state, offsets);
     mount.state.hidden = this.#rangeVisible(range, visibleStart);
     mount.state.disabled = range.kind === 'unscheduled';
@@ -644,7 +592,7 @@ export class TaskTimelineSurface<T> implements TaskCollectionSurface<T> {
   }
   #stateClick(mount: TimelineMount<T>): void {
     const dates = taskTimelineDates(this.actions.planning(mount.row.task));
-    const first = bounds(dates.range)[0] ?? dates.scheduled;
+    const first = bounds(dates.range)[0];
     if (first !== undefined && dates.range.kind !== 'malformed') {
       this.#pendingCenter = ordinal(first) + 0.5;
       this.#navigationChanged();
@@ -767,12 +715,6 @@ export class TaskTimelineSurface<T> implements TaskCollectionSurface<T> {
       if (changed) {
         const dates = taskTimelineDates(this.actions.planning(mount.row.task));
         this.#patchBar(mount.bar, dates.range);
-        this.#patchBar(
-          mount.scheduled,
-          dates.scheduled === undefined
-            ? { kind: 'unscheduled' }
-            : { kind: 'open-end', startDay: dates.scheduled },
-        );
       }
       this.#patchState(
         mount,

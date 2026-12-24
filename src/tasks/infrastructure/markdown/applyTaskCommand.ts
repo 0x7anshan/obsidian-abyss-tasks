@@ -15,7 +15,7 @@ import {
   type TaskMarkdownCodec,
 } from './TaskMarkdownCodec';
 
-type SchedulingDateField = 'due' | 'scheduled' | 'start';
+type SchedulingDateField = 'due' | 'start';
 
 function fieldEdit(field: SchedulingDateField, update: FieldUpdate<string>): LineEdit {
   return {
@@ -60,7 +60,7 @@ function titleAndPriorityEdits(patch: TaskPatch): LineEdit[] {
 }
 
 function scheduledPatchEdits(parsed: ParsedTaskLine, patch: TaskPatch): LineEdit[] {
-  const edits = clearedAndScheduledEdits(patch);
+  const edits = clearedDateEdits(patch);
   const start = patch.start?.type === 'set' ? patch.start : undefined;
   const due = patch.due?.type === 'set' ? patch.due : undefined;
   const currentDue = parsed.planning.due;
@@ -84,9 +84,8 @@ function dueBeforeStart(
   return needsReorder ? { start, due } : undefined;
 }
 
-function clearedAndScheduledEdits(patch: TaskPatch): LineEdit[] {
+function clearedDateEdits(patch: TaskPatch): LineEdit[] {
   const edits: LineEdit[] = [];
-  if (patch.scheduled != null) edits.push(fieldEdit('scheduled', patch.scheduled));
   if (patch.start?.type === 'clear') edits.push(fieldEdit('start', patch.start));
   if (patch.due?.type === 'clear') edits.push(fieldEdit('due', patch.due));
   return edits;
@@ -122,19 +121,18 @@ function orderedPatchEdits(parsed: ParsedTaskLine, patch: TaskPatch): readonly L
   ];
 }
 
-function anchorDateField(parsed: ParsedTaskLine): 'scheduled' | 'due' {
-  return parsed.planning.scheduled !== undefined && parsed.planning.scheduled.length > 0
-    ? 'scheduled'
-    : 'due';
+function effectiveDueValue(parsed: ParsedTaskLine): string | undefined {
+  return parsed.planning.due;
 }
 
-function semanticSchedulingFields(
-  parsed: ParsedTaskLine,
-  anchor: 'scheduled' | 'due',
-): readonly SchedulingDateField[] {
+function anchorDateField(_parsed: ParsedTaskLine): 'due' {
+  return 'due';
+}
+
+function semanticSchedulingFields(parsed: ParsedTaskLine): readonly SchedulingDateField[] {
   return parsed.planning.start !== undefined && parsed.planning.due !== undefined
-    ? [anchor, 'start', 'due']
-    : [anchor];
+    ? ['due', 'start']
+    : ['due'];
 }
 
 type SchedulingEditPlan = {
@@ -158,7 +156,8 @@ function shiftScheduleEditPlan(
   if (!Number.isSafeInteger(days) || (!allowZero && days === 0)) {
     return invalidTaskTarget('days');
   }
-  const { start, due } = parsed.planning;
+  const { start } = parsed.planning;
+  const due = effectiveDueValue(parsed);
   if (start != null && start.length > 0 && due != null && due.length > 0)
     return shiftedSpanPlan(start, due, days);
   return shiftedAnchorPlan(parsed, days);
@@ -192,11 +191,7 @@ function shiftedAnchorPlan(
   parsed: ParsedTaskLine,
   days: number,
 ): SchedulingEditPlan | LineEditResult {
-  const field =
-    parsed.planning.scheduled !== undefined && parsed.planning.scheduled.length > 0
-      ? 'scheduled'
-      : 'due';
-  const value = parsed.planning[field];
+  const value = effectiveDueValue(parsed);
   if (value === undefined || value.length === 0) {
     return invalidTaskTarget('schedule');
   }
@@ -205,8 +200,8 @@ function shiftedAnchorPlan(
   const shifted = shiftLocalDate(date, days);
   if (shifted == null) return invalidScheduleDate();
   return {
-    requestedFields: [field],
-    edits: [fieldEdit(field, { type: 'set', value: shifted })],
+    requestedFields: ['due'],
+    edits: [fieldEdit('due', { type: 'set', value: shifted })],
   };
 }
 
@@ -214,9 +209,10 @@ type CommandPlan = SchedulingEditPlan | LineEditResult;
 
 function patchPlan(parsed: ParsedTaskLine, command: TaskEditCommand): CommandPlan | undefined {
   if (command.type !== 'patch') return undefined;
-  if (patchHasInvertedSpan(command.patch))
+  const patch = command.patch;
+  if (patchHasInvertedSpan(patch))
     return { type: 'invalid', issues: [{ code: 'inverted-span', field: 'start,due' }] };
-  return { edits: orderedPatchEdits(parsed, command.patch), requestedFields: [] };
+  return { edits: orderedPatchEdits(parsed, patch), requestedFields: [] };
 }
 
 function patchHasInvertedSpan(patch: TaskPatch): boolean {
@@ -302,7 +298,7 @@ function schedulingPlan(parsed: ParsedTaskLine, command: TaskEditCommand): Comma
   if (command.type === 'reschedule') {
     const field = anchorDateField(parsed);
     return {
-      requestedFields: semanticSchedulingFields(parsed, field),
+      requestedFields: semanticSchedulingFields(parsed),
       edits: [{ type: 'set-date', field, value: command.date }],
     };
   }
@@ -342,7 +338,7 @@ function setTimeSlotPlan(
 ): SchedulingEditPlan {
   const field = anchorDateField(parsed);
   return {
-    requestedFields: semanticSchedulingFields(parsed, field),
+    requestedFields: semanticSchedulingFields(parsed),
     edits: [
       { type: 'set-date', field, value: command.date },
       { type: 'set-time', value: command.time },
@@ -356,7 +352,7 @@ function setTimeSlotPlan(
 function convertToAllDayPlan(parsed: ParsedTaskLine, date: string): SchedulingEditPlan {
   const field = anchorDateField(parsed);
   return {
-    requestedFields: semanticSchedulingFields(parsed, field),
+    requestedFields: semanticSchedulingFields(parsed),
     edits: [
       { type: 'set-date', field, value: date },
       { type: 'set-time', value: null },
@@ -372,7 +368,7 @@ function spanPlan(parsed: ParsedTaskLine, command: TaskEditCommand): CommandPlan
       edits: [{ type: 'set-date', field: command.boundary, value: command.date }],
     };
   if (command.type !== 'extend-span') return undefined;
-  const anchor = parsed.planning.start ?? parsed.planning.scheduled ?? parsed.planning.due;
+  const anchor = parsed.planning.start ?? effectiveDueValue(parsed);
   if (anchor == null || anchor.length === 0) return invalidTaskTarget('span-anchor');
   return {
     requestedFields: ['start', 'due'],

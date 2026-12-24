@@ -12,8 +12,9 @@ import {
   type TaskSnapshot,
 } from '../tasks';
 import { taskNodeRef, type TaskSelectionNode } from '../ui/taskSelection';
+import type { ViewMode } from './viewMode';
 
-export type ViewMode = 'tasks' | 'calendar' | 'search' | 'projects' | 'rules' | 'statistics';
+export type { ViewMode } from './viewMode';
 
 export type ListSelection =
   | 'inbox'

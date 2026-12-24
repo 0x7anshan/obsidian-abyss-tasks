@@ -760,14 +760,17 @@ it('moves an exact multi-selection inside the dashboard and edits dates through 
       card.dispatchEvent(new MouseEvent('click', { ctrlKey: true, bubbles: true }));
     expect(h.root.querySelectorAll('.abyss-task-card.abyss-multi-selected')).toHaveLength(2);
     expectDefined(cards[0]).dispatchEvent(new MouseEvent('dragstart', { bubbles: true }));
-    const done = h.statusRegistry.defaultDone();
+    const moving = expectDefined(h.statusRegistry.all().find((s) => s.type === 'in-progress'));
     expectDefined(
-      h.root.querySelector<HTMLElement>(`[data-column-key="status:${done.id}"]`),
+      h.root.querySelector<HTMLElement>(`[data-column-key="status:${moving.id}"]`),
     ).dispatchEvent(new MouseEvent('drop', { bubbles: true, cancelable: true }));
     await vi.waitFor(() => {
-      expect(h.index.list({ filePath: 'Projects/A.md' }).every((t) => t.status === 'done')).toBe(
-        true,
-      );
+      expect(
+        h.index
+          .list({ filePath: 'Projects/A.md' })
+          .filter((t) => ['Alpha', 'Beta'].includes(t.title))
+          .every((t) => t.status === 'in-progress'),
+      ).toBe(true);
     });
     await searchUiCompleted(h.root);
     expect(h.root.querySelector('.is-search-revealed')).toBeNull();

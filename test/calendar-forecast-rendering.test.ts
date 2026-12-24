@@ -260,7 +260,7 @@ function materialized(source: CalendarTaskSource): {
   readonly occurrence: Extract<CalendarOccurrence, { readonly kind: 'materialized' }>;
   readonly task: TaskSnapshot;
 } {
-  const date = source.node.planning.due ?? source.node.planning.scheduled;
+  const date = source.node.planning.due ?? source.node.planning.start;
   if (date == null) throw new Error('Expected a materialized date');
   const projection = projectCalendarOccurrences(
     { materialized: [source], recurringSources: [] },
@@ -552,12 +552,12 @@ describe('forecast rendering contract', () => {
     }
   });
 
-  it('shares occurrence identity between a scheduled forecast body and its due deadline', () => {
+  it('shares occurrence identity across forecast span segments', () => {
     const source = rootSource({
-      title: 'Scheduled forecast',
+      title: 'Span forecast',
       recurrence: 'every week',
       planning: {
-        scheduled: localDate('2026-08-03'),
+        start: localDate('2026-08-03'),
         due: localDate('2026-08-05'),
       },
     });
@@ -571,30 +571,25 @@ describe('forecast rendering contract', () => {
       false,
     );
 
-    const body = expectDefined(
-      container.querySelector<HTMLElement>('[data-tg-date="2026-08-10"] .abyss-tg-plain'),
-    );
-    const deadline = expectDefined(
-      container.querySelector<HTMLElement>('[data-tg-date="2026-08-12"] .abyss-tg-deadline-marker'),
-    );
-    expect(body.getAttribute('data-occurrence-key')).toBe(expectDefined(forecast).occurrence.key);
-    expect(deadline.getAttribute('data-occurrence-key')).toBe(
-      expectDefined(forecast).occurrence.key,
-    );
-    expect(body.getAttribute('data-span-role')).toBe('scheduled-body');
-    expect(deadline.getAttribute('data-span-role')).toBe('due-deadline');
-    expect(body.getAttribute('data-segment-identity')).toBe(
-      `${expectDefined(forecast).occurrence.key}:scheduled-body`,
-    );
-    expect(deadline.getAttribute('data-segment-identity')).toBe(
-      `${expectDefined(forecast).occurrence.key}:due-deadline`,
-    );
-    for (const item of [body, deadline]) {
-      expect(item.classList.contains('abyss-calendar-leading-row')).toBe(true);
-      expect(item.dataset['controlSlot']).toBe('reserved');
-      expect(item.dataset['recurrenceSlot']).toBe('occupied');
-      expect(item.querySelector('.abyss-status-marker')).toBeNull();
+    const key = expectDefined(forecast).occurrence.key;
+    const segments = [
+      ...container.querySelectorAll<HTMLElement>('.abyss-tg-body[data-occurrence-key]'),
+    ];
+    expect(segments.length).toBeGreaterThan(0);
+    for (const segment of segments) {
+      expect(segment.getAttribute('data-occurrence-key')).toBe(key);
+      expect(segment.getAttribute('data-span-role')).toMatch(/^span-(?:continuation|terminal):/u);
+      expect(segment.getAttribute('data-segment-identity')).toBe(
+        `${key}:${segment.getAttribute('data-span-role')}`,
+      );
+      expect(segment.classList.contains('abyss-calendar-leading-row')).toBe(true);
+      expect(segment.dataset['controlSlot']).toBe('reserved');
+      expect(segment.dataset['recurrenceSlot']).toBe('occupied');
+      expect(segment.querySelector('.abyss-status-marker')).toBeNull();
     }
+    expect(
+      container.querySelector('[data-tg-date="2026-08-12"] .abyss-tg-span[data-occurrence-key]'),
+    ).not.toBeNull();
   });
 });
 

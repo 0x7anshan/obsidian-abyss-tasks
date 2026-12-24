@@ -256,10 +256,8 @@ function selectedPatchCommand(target: TaskNodeRef, patch: TaskPatch): TaskEditCo
 function selectedValue<T>(value: T | undefined): { type: 'set'; value: T } | { type: 'clear' } {
   return value === undefined ? { type: 'clear' } : { type: 'set', value };
 }
-function isPlanningField(
-  field: keyof TaskPatch,
-): field is 'due' | 'scheduled' | 'start' | 'time' | 'duration' {
-  return ['due', 'scheduled', 'start', 'time', 'duration'].includes(field);
+function isPlanningField(field: keyof TaskPatch): field is 'due' | 'start' | 'time' | 'duration' {
+  return ['due', 'start', 'time', 'duration'].includes(field);
 }
 function selectedPatch(
   before: SelectedNode,

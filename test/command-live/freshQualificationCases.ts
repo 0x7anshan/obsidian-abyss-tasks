@@ -28,7 +28,7 @@ const freshQualificationCases: readonly EvalCase[] = [
           trees: [
             tree('Подготовить рассадный стол', {
               tags: ['#сад'],
-              dates: { scheduled: '2027-03-12' },
+              dates: { due: '2027-03-12' },
               children: [
                 tree('Отмыть поддон', {
                   tags: ['#вода'],
@@ -42,7 +42,7 @@ const freshQualificationCases: readonly EvalCase[] = [
           publicTrees: [
             tree('Подготовить рассадный стол', {
               tags: ['#сад'],
-              dates: { scheduled: '2027-03-12' },
+              dates: { due: '2027-03-12' },
               children: [
                 tree('Отмыть поддон', {
                   tags: ['#вода'],
@@ -85,7 +85,7 @@ const freshQualificationCases: readonly EvalCase[] = [
           publicTrees: [
             tree('Подготовить рассадный стол', {
               tags: ['#сад'],
-              dates: { scheduled: '2027-03-12' },
+              dates: { due: '2027-03-12' },
               children: [
                 tree('Отмыть поддон', {
                   tags: ['#вода'],
@@ -206,7 +206,7 @@ const freshQualificationCases: readonly EvalCase[] = [
           trees: [
             tree('Book the kiln safety check', {
               tags: ['#inspection'],
-              dates: { scheduled: '2027-06-24' },
+              dates: { due: '2027-06-24' },
             }),
           ],
           publicTrees: [
@@ -245,7 +245,7 @@ const freshQualificationCases: readonly EvalCase[] = [
             }),
             tree('Book the kiln safety check', {
               tags: ['#inspection'],
-              dates: { scheduled: '2027-06-24' },
+              dates: { due: '2027-06-24' },
               source: { path: 'a.md' },
             }),
           ],
@@ -264,7 +264,7 @@ const freshQualificationCases: readonly EvalCase[] = [
               '- [ ] Inspect the cedar press #tools 📅 2027-06-18\n' +
               '  - Keep the brass gauge in its case.\n' +
               '- [ ] Restock blue masking tape #supplies\n' +
-              '- [ ] Book the kiln safety check #inspection ⏳ 2027-06-24\n',
+              '- [ ] Book the kiln safety check #inspection 📅 2027-06-24\n',
             'records/shift.md': 'Shift note: leave the side door latched.\n',
             'control.md':
               '---\nprotected: true\n---\n# Control\r\n- [ ] Untouched [unknown:: keep] #control\r\n',
@@ -376,7 +376,7 @@ const freshQualificationCases: readonly EvalCase[] = [
     ],
     files: files(
       '# Conservatory\n' +
-        '- [ ] Get the west greenhouse ventilation ready #horticulture ⏳ 2027-04-03 📅 2027-04-10\n' +
+        '- [ ] Get the west greenhouse ventilation ready #horticulture 🛫 2027-04-03 📅 2027-04-10\n' +
         '  - > The hand crank is stored in the weatherproof cabinet beside Bay 2.\n' +
         '  - [ ] Check the cabinet latch #maintenance\n' +
         '  - Keep the seedling trays clear of the floor vents.\n' +
@@ -393,7 +393,7 @@ const freshQualificationCases: readonly EvalCase[] = [
             withoutChildren(
               tree('Get the west greenhouse ventilation ready', {
                 tags: ['#horticulture'],
-                dates: { scheduled: '2027-04-03', due: '2027-04-10' },
+                dates: { start: '2027-04-03', due: '2027-04-10' },
                 description: 'The hand crank is stored in the weatherproof cabinet beside Bay 2.',
                 comments: [{ text: 'Keep the seedling trays clear of the floor vents.' }],
               }),
@@ -403,7 +403,7 @@ const freshQualificationCases: readonly EvalCase[] = [
             withoutChildren(
               tree('Get the west greenhouse ventilation ready', {
                 tags: ['#horticulture'],
-                dates: { scheduled: '2027-04-03', due: '2027-04-10' },
+                dates: { start: '2027-04-03', due: '2027-04-10' },
                 description: 'The hand crank is stored in the weatherproof cabinet beside Bay 2.',
                 comments: [{ text: 'Keep the seedling trays clear of the floor vents.' }],
                 source: { path: 'a.md', line: 1 },
@@ -431,7 +431,7 @@ const freshQualificationCases: readonly EvalCase[] = [
             withoutChildren(
               tree('Get the west greenhouse ventilation ready', {
                 tags: ['#horticulture'],
-                dates: { scheduled: '2027-04-03', due: '2027-04-10' },
+                dates: { start: '2027-04-03', due: '2027-04-10' },
                 description: 'The hand crank is stored in the weatherproof cabinet beside Bay 2.',
                 comments: [{ text: 'Keep the seedling trays clear of the floor vents.' }],
                 source: { path: 'a.md', line: 1 },

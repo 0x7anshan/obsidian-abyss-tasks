@@ -33,7 +33,7 @@ async function setup() {
         target: root.target,
         patch: {
           markdownTitle: { type: 'set', value: 'Pending title' },
-          scheduled: { type: 'set', value: '2026-08-02' },
+          due: { type: 'set', value: '2026-08-02' },
         },
       },
     }),
@@ -67,13 +67,13 @@ it('selects only the date and rebases the sealed structural remainder after exac
       kind: 'select-fields',
       plan: h.plan.target,
       expectedPlanRevision: h.plan.revision,
-      selections: [{ target: expectDefined(h.plan.after).target, fields: ['scheduled'] }],
+      selections: [{ target: expectDefined(h.plan.after).target, fields: ['due'] }],
     }),
   );
   expect(selected.after?.markdownTitle).toBe('Original');
   expect(selected.after?.children).toHaveLength(2);
   expect((await expectDefined(h.api.tasks.apply)(request(selected, 'selected'))).ok).toBe(true);
-  expect(await h.read('a.md')).toContain('Original ⏳ 2026-08-02');
+  expect(await h.read('a.md')).toContain('Original 📅 2026-08-02');
   expect(await h.read('a.md')).not.toContain('Pending');
   const remainder = ok(
     await h.prepare({
@@ -83,13 +83,13 @@ it('selects only the date and rebases the sealed structural remainder after exac
       afterRequestId: 'selected',
     }),
   );
-  expect(remainder.before?.dates.scheduled).toBe('2026-08-02');
+  expect(remainder.before?.dates.due).toBe('2026-08-02');
   expect(remainder.hasChanges).toBe(true);
   expect(remainder.after?.markdownTitle).toBe('Pending title');
   expect(remainder.after?.children).toHaveLength(3);
   expect(remainder.after?.comments[0]?.text).toBe('Existing comment');
   expect((await expectDefined(h.api.tasks.apply)(request(remainder, 'remainder'))).ok).toBe(true);
-  expect(await h.read('a.md')).toContain('Pending title ⏳ 2026-08-02');
+  expect(await h.read('a.md')).toContain('Pending title 📅 2026-08-02');
   expect((await h.read('a.md')).match(/Pending child/g)).toHaveLength(1);
 });
 it('retains exact selection receipt lineage through an ordinary refresh', async () => {
@@ -99,7 +99,7 @@ it('retains exact selection receipt lineage through an ordinary refresh', async 
       kind: 'select-fields',
       plan: h.plan.target,
       expectedPlanRevision: h.plan.revision,
-      selections: [{ target: expectDefined(h.plan.after).target, fields: ['scheduled'] }],
+      selections: [{ target: expectDefined(h.plan.after).target, fields: ['due'] }],
     }),
   );
   const refreshed = ok(
@@ -121,7 +121,7 @@ it('retains exact selection receipt lineage through an ordinary refresh', async 
     }),
   );
   expect(remainder.after?.markdownTitle).toBe('Pending title');
-  expect(remainder.before?.dates.scheduled).toBe('2026-08-02');
+  expect(remainder.before?.dates.due).toBe('2026-08-02');
 });
 it.each(['append', 'copy', 'external root'] as const)(
   'refuses refreshed selection privilege after %s',
@@ -132,7 +132,7 @@ it.each(['append', 'copy', 'external root'] as const)(
         kind: 'select-fields',
         plan: h.plan.target,
         expectedPlanRevision: h.plan.revision,
-        selections: [{ target: expectDefined(h.plan.after).target, fields: ['scheduled'] }],
+        selections: [{ target: expectDefined(h.plan.after).target, fields: ['due'] }],
       }),
     );
     let refreshed = ok(
@@ -192,7 +192,7 @@ it('keeps structural remainder pending after every scalar change was selected', 
       plan: h.plan.target,
       expectedPlanRevision: h.plan.revision,
       selections: [
-        { target: expectDefined(h.plan.after).target, fields: ['markdownTitle', 'scheduled'] },
+        { target: expectDefined(h.plan.after).target, fields: ['markdownTitle', 'due'] },
       ],
     }),
   );
@@ -236,7 +236,7 @@ it('preserves canonical copy evidence, comment ownership and duplicate children 
       kind: 'select-fields',
       plan: full.target,
       expectedPlanRevision: full.revision,
-      selections: [{ target: expectDefined(full.after).target, fields: ['scheduled'] }],
+      selections: [{ target: expectDefined(full.after).target, fields: ['due'] }],
     }),
   );
   expect((await expectDefined(h.api.tasks.apply)(request(selected, 'date'))).ok).toBe(true);
@@ -268,7 +268,7 @@ it.each(['missing receipt', 'foreign consumer', 'wrong revision', 'external root
         kind: 'select-fields',
         plan: h.plan.target,
         expectedPlanRevision: h.plan.revision,
-        selections: [{ target: expectDefined(h.plan.after).target, fields: ['scheduled'] }],
+        selections: [{ target: expectDefined(h.plan.after).target, fields: ['due'] }],
       }),
     );
     let remainder = h.plan;
@@ -310,7 +310,7 @@ it('keeps ordinary refresh strict after a same-root field write', async () => {
       kind: 'select-fields',
       plan: h.plan.target,
       expectedPlanRevision: h.plan.revision,
-      selections: [{ target: expectDefined(h.plan.after).target, fields: ['scheduled'] }],
+      selections: [{ target: expectDefined(h.plan.after).target, fields: ['due'] }],
     }),
   );
   expect((await expectDefined(h.api.tasks.apply)(request(selected, 'date'))).ok).toBe(true);
@@ -348,7 +348,7 @@ it('rejects a foreign successful selection receipt even when both clients observ
       kind: 'select-fields',
       plan: plan.target,
       expectedPlanRevision: plan.revision,
-      selections: [{ target: expectDefined(plan.after).target, fields: ['scheduled'] }],
+      selections: [{ target: expectDefined(plan.after).target, fields: ['due'] }],
     }),
   );
   expect((await expectDefined(foreign.tasks.apply)(request(selected, 'foreign-date'))).ok).toBe(

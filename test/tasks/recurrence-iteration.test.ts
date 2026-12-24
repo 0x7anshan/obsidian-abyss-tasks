@@ -88,7 +88,6 @@ describe('prepareRecurrenceIteration', () => {
         ownerRelativeLine: 0,
         nextPlanning: {
           start: localDate('2026-08-09'),
-          scheduled: localDate('2026-08-10'),
           due: localDate('2026-08-11'),
           time: localTime('09:30'),
           duration: 90 as NonNullable<TaskPlanning['duration']>,
@@ -103,7 +102,7 @@ describe('prepareRecurrenceIteration', () => {
     ).toMatchObject({
       type: 'prepared',
       cleanSubtree:
-        '- [ ] Owner ⏰ 09:30 ⏱️ 1h30m 🔁 every day ➕ 2026-08-01 🛫 2026-08-09 ⏳ 2026-08-10 📅 2026-08-11',
+        '- [ ] Owner ⏰ 09:30 ⏱️ 1h30m 🔁 every day ➕ 2026-08-01 🛫 2026-08-09 📅 2026-08-11',
     });
   });
 
@@ -149,7 +148,6 @@ describe('prepareRecurrenceIteration', () => {
         ownerRelativeLine: 2,
         nextPlanning: planning({
           start: localDate('2026-08-09'),
-          scheduled: localDate('2026-08-10'),
           due: localDate('2026-08-11'),
           time: localTime('09:30'),
           duration: 90 as NonNullable<TaskPlanning['duration']>,
@@ -164,11 +162,11 @@ describe('prepareRecurrenceIteration', () => {
     ).toEqual({
       type: 'prepared',
       cleanSubtree: [
-        '>   - [ ] Ship [[Plan|roadmap]] ![[diagram.png]] [spec](https://example.com/a_(b)) #project/repeat ⏫ 🔁 every week 🏁 keep ➕ 2026-08-01 🛫 2026-08-09 ⏳ 2026-08-10 📅 2026-08-11 ⏰ 09:30 ⏱️ 1h30m',
+        '>   - [ ] Ship [[Plan|roadmap]] ![[diagram.png]] [spec](https://example.com/a_(b)) #project/repeat ⏫ 🔁 every week 🏁 keep ➕ 2026-08-01 🛫 2026-08-09 📅 2026-08-11 ⏰ 09:30 ⏱️ 1h30m',
         '>     - > Description keeps ^middle caret, [[link]], #tag, and ![[asset.pdf]]',
         '>     - 2026-08-01: Dated comment keeps 2026-08-04 and 🆔 prose',
         '>     - Ordinary list keeps [brackets], ^middle, and ⛔ prose',
-        '>     - [ ] Child [label](https://example.com) #child 🔽 ➕ 2026-08-01 🛫 2026-08-17 ⏳ 2026-08-18 📅 2026-08-19 ⏰ 14:15 ⏱️ 45m',
+        '>     - [ ] Child [label](https://example.com) #child 🔽 ➕ 2026-08-01 🛫 2026-08-17 📅 2026-08-19 ⏰ 14:15 ⏱️ 45m',
         '>       - [ ] Grandchild ![[deep.png]] ➕ 2026-08-01 📅 2026-09-07',
         '>         - > Deep description byte-for-byte except id',
       ].join('\r\n'),

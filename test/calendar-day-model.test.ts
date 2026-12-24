@@ -76,27 +76,27 @@ describe('bounded calendar day model', () => {
     expect(model.get(localDate('2026-10-17'))?.count).toBe(1);
   });
 
-  it('groups coincident roles once and keeps distinct scheduled and due points on their own dates', () => {
+  it('groups coincident roles once and keeps distinct start and due points on their own dates', () => {
     const sources = project([
       rootSource({
-        planning: { start: date, scheduled: date, due: date },
+        planning: { start: date, due: date },
         source: { line: 1 },
       }),
       rootSource({
-        planning: { scheduled: '2026-10-15', due: date },
+        planning: { start: '2026-10-17', due: date },
         source: { line: 2 },
       }),
     ]);
     const model = buildCalendarDayModel(sources, datesFrom(localDate('2026-10-14'), 4));
-    expect(model.get(localDate('2026-10-15'))?.entries.map((entry) => entry.key)).toEqual([
-      'f.md:2:2026-10-15',
-    ]);
     expect(model.get(date)?.entries.map((entry) => entry.key)).toEqual([
       'f.md:1:2026-10-16',
       'f.md:2:2026-10-16',
     ]);
+    expect(model.get(localDate('2026-10-17'))?.entries.map((entry) => entry.key)).toEqual([
+      'f.md:2:2026-10-17',
+    ]);
     expect(model.get(localDate('2026-10-14'))?.count).toBe(0);
-    expect(model.get(localDate('2026-10-17'))?.count).toBe(0);
+    expect(model.get(localDate('2026-10-15'))?.count).toBe(0);
   });
 
   it('preserves distinct same-title children and their exact subtask targets under one root', () => {
@@ -194,7 +194,7 @@ describe('bounded calendar day model', () => {
   it('uses forecast planning for distinct points and spans while retaining forecast ownership', () => {
     const points = rootSource({
       recurrence: 'every day',
-      planning: { scheduled: '2026-10-14', due: '2026-10-15' },
+      planning: { due: '2026-10-15' },
     });
     const span = rootSource({
       recurrence: 'every day',
@@ -219,8 +219,10 @@ describe('bounded calendar day model', () => {
       ),
     );
     const model = buildCalendarDayModel([pointForecast, spanForecast], datesFrom(date, 5));
-    expect([...model.values()].map((summary) => summary.count)).toEqual([1, 2, 1, 1, 0]);
-    expect(model.get(date)?.entries[0]?.completion).toEqual({ kind: 'allowed' });
+    expect([...model.values()].map((summary) => summary.count)).toEqual([0, 2, 1, 1, 0]);
+    expect(model.get(localDate('2026-10-17'))?.entries[0]?.completion).toEqual({
+      kind: 'allowed',
+    });
     expect(model.get(localDate('2026-10-17'))?.entries[1]?.completion).toEqual({
       kind: 'continuation',
       due: '2026-10-19',

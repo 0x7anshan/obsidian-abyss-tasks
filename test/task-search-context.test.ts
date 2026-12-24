@@ -35,10 +35,10 @@ it('prefers current project membership, then visible configured tree tags in sid
 
 it.each([
   ['- [ ] overdue 📅 2026-10-03', 'today'],
-  ['- [ ] scheduled ⏳ 2026-10-04 📅 2026-10-10', 'today'],
+  ['- [ ] scheduled ⏳ 2026-10-04 📅 2026-10-10', 'upcoming'],
   ['- [ ] future 📅 2026-10-10', 'upcoming'],
   ['- [ ] future start 🛫 2026-10-10', 'upcoming'],
-  ['- [ ] scheduled before start 🛫 2026-10-10 📅 2026-10-11 ⏳ 2026-10-04', 'today'],
+  ['- [ ] scheduled before start 🛫 2026-10-10 📅 2026-10-11 ⏳ 2026-10-04', 'upcoming'],
   ['- [x] finished early 📅 2026-10-10 ✅ 2026-10-03', 'inbox'],
   ['- [-] cancelled future 📅 2026-10-10 ❌ 2026-10-03', 'inbox'],
   ['- [x] completed today ✅ 2026-10-04', 'today'],

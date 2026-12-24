@@ -95,7 +95,6 @@ function asDuration(value: number | undefined): DurationMinutes | undefined {
 function planningFrom(planning: {
   readonly created?: string;
   readonly due?: string;
-  readonly scheduled?: string;
   readonly start?: string;
   readonly completion?: string;
   readonly cancelled?: string;
@@ -104,7 +103,6 @@ function planningFrom(planning: {
 }): TaskPlanning {
   const created = asLocalDate(planning.created);
   const due = asLocalDate(planning.due);
-  const scheduled = asLocalDate(planning.scheduled);
   const start = asLocalDate(planning.start);
   const completion = asLocalDate(planning.completion);
   const cancelled = asLocalDate(planning.cancelled);
@@ -113,7 +111,6 @@ function planningFrom(planning: {
   return {
     ...(created != null && { created }),
     ...(due != null && { due }),
-    ...(scheduled != null && { scheduled }),
     ...(start != null && { start }),
     ...(completion != null && { completion }),
     ...(cancelled != null && { cancelled }),
@@ -125,7 +122,6 @@ function planningFrom(planning: {
 function subtaskPlanningFrom(planning: {
   readonly created?: string;
   readonly due?: string;
-  readonly scheduled?: string;
   readonly start?: string;
   readonly completion?: string;
   readonly cancelled?: string;
@@ -134,7 +130,6 @@ function subtaskPlanningFrom(planning: {
 }): SubtaskPlanning {
   const created = asLocalDate(planning.created);
   const due = asLocalDate(planning.due);
-  const scheduled = asLocalDate(planning.scheduled);
   const start = asLocalDate(planning.start);
   const completion = asLocalDate(planning.completion);
   const cancelled = asLocalDate(planning.cancelled);
@@ -143,7 +138,6 @@ function subtaskPlanningFrom(planning: {
   return {
     ...(created != null && { created }),
     ...(due != null && { due }),
-    ...(scheduled != null && { scheduled }),
     ...(start != null && { start }),
     ...(completion != null && { completion }),
     ...(cancelled != null && { cancelled }),

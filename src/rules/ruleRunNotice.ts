@@ -65,7 +65,6 @@ function contentResult(
   const labels = {
     start: 'Start date',
     due: 'Due date',
-    scheduled: 'Scheduled date',
     time: 'Time',
   } as const;
   const label = labels[field];

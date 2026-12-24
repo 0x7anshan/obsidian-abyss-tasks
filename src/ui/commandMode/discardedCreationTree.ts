@@ -14,15 +14,13 @@ function planning(
   initial: TaskInitialV1,
 ): Pick<TaskTreeV1, 'dates' | 'time' | 'durationMinutes' | 'recurrence'> {
   const start = recorded(initial.start),
-    scheduled = recorded(initial.scheduled),
-    due = recorded(initial.due);
+    due = recorded(initial.due) ?? recorded(initial.scheduled);
   const time = recorded(initial.time),
     durationMinutes = recorded(initial.durationMinutes),
     recurrence = recorded(initial.recurrence);
   return {
     dates: {
       ...(start === undefined ? {} : { start }),
-      ...(scheduled === undefined ? {} : { scheduled }),
       ...(due === undefined ? {} : { due }),
     },
     ...(time === undefined ? {} : { time }),

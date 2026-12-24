@@ -1932,7 +1932,7 @@ for (const adapter of ['in-memory', 'obsidian'] as const) {
       expect(expectDefined(h.snapshots(await h.read())[0]).planning.due).toBe('2026-07-20');
     });
 
-    it('uses scheduled-before-due reschedule semantics', async () => {
+    it('uses the due date as the reschedule anchor and drops a legacy scheduled token', async () => {
       const source = '- [ ] task ⏳ 2026-07-10 📅 2026-07-20\n';
       const h = await makeHarness(adapter, source);
       await h.repository.edit({
@@ -1940,7 +1940,8 @@ for (const adapter of ['in-memory', 'obsidian'] as const) {
         ref: rootRef(h, source),
         date: localDate('2026-07-11'),
       });
-      expect(await h.read()).toContain('⏳ 2026-07-11 📅 2026-07-20');
+      expect(await h.read()).toContain('📅 2026-07-11');
+      expect(await h.read()).not.toContain('⏳');
     });
 
     it('returns invalid without changing an inverted span', async () => {
@@ -2065,10 +2066,10 @@ for (const adapter of ['in-memory', 'obsidian'] as const) {
         changed: true,
         outcome: {
           type: 'task',
-          task: { planning: { scheduled: '2026-07-11', time: '09:30', duration: 120 } },
+          task: { planning: { due: '2026-07-11', time: '09:30', duration: 120 } },
         },
       });
-      expect(await h.read()).toContain('⏳ 2026-07-11 ⏰ 09:30 ⏱️ 2h custom');
+      expect(await h.read()).toContain('📅 2026-07-11 ⏰ 09:30 ⏱️ 2h custom');
     });
 
     it('sets an explicit slot duration in the same transaction', async () => {
@@ -2121,14 +2122,13 @@ for (const adapter of ['in-memory', 'obsidian'] as const) {
           task: {
             planning: {
               start: '2026-07-19',
-              scheduled: '2026-07-01',
               due: '2026-07-21',
             },
           },
         },
       });
       expect(await h.read()).toBe(
-        '>\t- [ ] priority 🔺 #keep unknown 🆔 retained ⛔ blocked ⏰ 09:00 ⏱️ 1h30m 🛫 2026-07-19 ⏳ 2026-07-01 📅 2026-07-21 ^block\r\n' +
+        '>\t- [ ] priority 🔺 #keep unknown 🆔 retained ⛔ blocked ⏰ 09:00 ⏱️ 1h30m 🛫 2026-07-19 📅 2026-07-21 ^block\r\n' +
           '> - [ ] unrelated\r\n',
       );
     });
@@ -2142,7 +2142,7 @@ for (const adapter of ['in-memory', 'obsidian'] as const) {
       {
         source: '- [ ] planned ⏳ 2026-07-10 📅 2026-07-20\n',
         days: 1 as const,
-        expected: '- [ ] planned ⏳ 2026-07-11 📅 2026-07-20\n',
+        expected: '- [ ] planned 📅 2026-07-21\n',
       },
     ])('shifts the expected $source anchor', async ({ source, days, expected }) => {
       const h = await makeHarness(adapter, source);
@@ -2301,8 +2301,7 @@ for (const adapter of ['in-memory', 'obsidian'] as const) {
           due: localDate('2026-07-12'),
         }),
       ).resolves.toMatchObject({ type: 'committed', changed: true });
-      expect(await h.read()).toContain('🛫 2026-07-10 ⏳ 2026-07-10');
-      expect(await h.read()).toContain('📅 2026-07-12');
+      expect(await h.read()).toContain('🛫 2026-07-10 📅 2026-07-12');
 
       const changed = await h.read();
       await expect(
@@ -2313,8 +2312,7 @@ for (const adapter of ['in-memory', 'obsidian'] as const) {
         }),
       ).resolves.toMatchObject({ type: 'committed', changed: true });
       expect((await h.read()).match(/🛫/gu)).toHaveLength(1);
-      expect(await h.read()).toContain('🛫 2026-07-10 ⏳ 2026-07-10');
-      expect(await h.read()).toContain('📅 2026-07-14');
+      expect(await h.read()).toContain('🛫 2026-07-10 📅 2026-07-14');
     });
 
     it('rejects extending a task without a planning anchor', async () => {

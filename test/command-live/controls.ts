@@ -147,7 +147,7 @@ export function canonicalModel() {
             tree: {
               markdownTitle: 'Root',
               initial: {
-                scheduled: { type: 'set', value: '2026-11-11' },
+                due: { type: 'set', value: '2026-11-11' },
                 time: { type: 'set', value: '10:00' },
               },
             },

@@ -320,8 +320,8 @@ function invalidStatusResult(): PreparedTaskCommand {
 }
 
 function moveExceedsDateBounds(task: TaskSnapshot, command: MoveScheduleCommand): boolean {
-  const { start, due, scheduled } = task.planning;
-  const dates = start != null && due != null ? [start, due] : [scheduled ?? due];
+  const { start, due } = task.planning;
+  const dates = start != null && due != null ? [start, due] : [due];
   return dates.some(
     (date) => date !== undefined && shiftLocalDate(date, command.days) === undefined,
   );

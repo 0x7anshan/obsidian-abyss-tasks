@@ -18,9 +18,3 @@ export function findTaskNode(
 export function treeTargets(tree: TaskTreeV1 | null, targets: Set<string>): void {
   for (const node of taskNodes(tree)) targets.add(node.target);
 }
-
-export function taskTreeIndex(tree: TaskTreeV1 | null): Map<string, TaskTreeV1> {
-  const result = new Map<string, TaskTreeV1>();
-  for (const node of taskNodes(tree)) result.set(node.target, node);
-  return result;
-}

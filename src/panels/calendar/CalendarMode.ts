@@ -5,6 +5,7 @@ import type { CalendarSettings } from '../../settings/types';
 import type { StatusRegistry } from '../../status/StatusRegistry';
 import type { EffectiveTagGroup } from '../../tags/effectiveTagGroups';
 import {
+  effectiveTaskDue,
   localDate,
   type LocalDate,
   type TaskApplicationApi,
@@ -581,10 +582,7 @@ export class CalendarMode {
     updated: TaskSnapshot,
     nextSegmentDate: string | undefined,
   ): void {
-    const anchor =
-      updated.planning.start != null && updated.planning.due != null
-        ? updated.planning.due
-        : (updated.planning.scheduled ?? updated.planning.due);
+    const anchor = effectiveTaskDue(updated) ?? updated.planning.start;
     const followDate = nextSegmentDate ?? anchor;
     if (followDate === undefined) return;
     const firstDayOfWeek = this.deps_abyssPrivate.settings.firstDayOfWeek;

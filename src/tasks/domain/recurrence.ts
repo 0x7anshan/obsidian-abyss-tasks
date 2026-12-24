@@ -65,7 +65,7 @@ interface CompiledRuleEntry {
 
 const MAX_COMPILED_RULES = 256;
 const compiledRulesByRaw = new Map<string, CompiledRuleEntry>();
-const DATE_FIELDS = ['start', 'scheduled', 'due'] as const;
+const DATE_FIELDS = ['start', 'due'] as const;
 
 function normalizedRuleText(value: string): string {
   return value.trim().replace(/\s+/gu, ' ');
@@ -496,10 +496,9 @@ export function firstRecurrenceDate(rule: string, lowerBound: LocalDate): LocalD
 
 function recurrenceReference(
   planning: TaskPlanning,
-  policy: RecurrencePolicy,
+  _policy: RecurrencePolicy,
 ): LocalDate | undefined {
-  if (policy.removeScheduledDate) return planning.due ?? planning.start ?? planning.scheduled;
-  return planning.due ?? planning.scheduled ?? planning.start;
+  return planning.due ?? planning.start;
 }
 
 function utcDate(value: LocalDate): Date {
@@ -597,15 +596,13 @@ function parsedRule(raw: string):
 function shiftedPlanning(
   planning: TaskPlanning,
   dayDelta: number,
-  policy: RecurrencePolicy,
+  _policy: RecurrencePolicy,
 ): TaskPlanning | undefined {
   const shifted: {
     due?: LocalDate;
-    scheduled?: LocalDate;
     start?: LocalDate;
   } = {};
   for (const field of DATE_FIELDS) {
-    if (field === 'scheduled' && policy.removeScheduledDate) continue;
     const value = planning[field];
     if (value == null) continue;
     const next = shiftLocalDate(value, dayDelta);

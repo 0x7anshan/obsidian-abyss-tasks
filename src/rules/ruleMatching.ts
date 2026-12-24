@@ -159,7 +159,7 @@ function isText(p: RulePredicate): p is TextTest {
 }
 type Remaining = Exclude<RulePredicate, TextTest | EnumPredicate | BlockingPredicate>;
 function isDayPredicate(p: Remaining): p is DayPredicate {
-  return ['start', 'due', 'scheduled', 'created', 'completion', 'cancelled'].includes(p.field);
+  return ['start', 'due', 'created', 'completion', 'cancelled'].includes(p.field);
 }
 function underFolder(f: RuleFact, value: string): boolean | null {
   if (f.linkResolutionPending === true) return null;

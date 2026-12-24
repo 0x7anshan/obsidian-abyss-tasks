@@ -10,9 +10,9 @@ describe('extractMetadata', () => {
       expect(r.cleanText).toBe('Buy milk');
     });
 
-    it('extracts scheduled date (⏳)', () => {
+    it('folds a scheduled date into due', () => {
       const r = extractMetadata('Review PR ⏳ 2026-06-25');
-      expect(r.scheduled).toBe('2026-06-25');
+      expect(r.due).toBe('2026-06-25');
       expect(r.cleanText).toBe('Review PR');
     });
 
@@ -121,7 +121,6 @@ describe('extractMetadata', () => {
         // trailing '#work' tag. Expected ('every week') differs from actual.
         recurrence: 'every week      #work',
         start: '2026-07-01',
-        scheduled: '2026-07-05',
         due: '2026-07-10',
         cancelledDate: '2026-07-08',
         completion: '2026-07-09',
@@ -134,7 +133,6 @@ describe('extractMetadata', () => {
     it('empty string → all undefined, priority D, cleanText empty', () => {
       const r = extractMetadata('');
       expect(r.due).toBeUndefined();
-      expect(r.scheduled).toBeUndefined();
       expect(r.start).toBeUndefined();
       expect(r.completion).toBeUndefined();
       expect(r.cancelledDate).toBeUndefined();

@@ -64,11 +64,60 @@ export function stampCreatedDate(parsed: ParsedTaskLine, today: LocalDate): stri
 }
 
 /** Only newly authored lines enter this shared creation normalization boundary. */
+interface NormalizedCreation {
+  readonly parsed: ParsedTaskLine;
+  readonly content: string;
+}
+function normalizeLegacyScheduled(
+  codec: TaskMarkdownCodec,
+  source: string,
+  parsed: ParsedTaskLine,
+): NormalizedCreation | LineEditResult {
+  if (!hasLegacyScheduledSpan(parsed) || parsed.planning.due === undefined) {
+    return { parsed, content: source };
+  }
+  const normalized = codec.applyLineEdit(source, {
+    type: 'set-date',
+    field: 'due',
+    value: parsed.planning.due,
+  });
+  if (normalized.type === 'invalid') return normalized;
+  const reparsed = codec.parseLine(normalized.content, { filePath: '', line: 0 });
+  return reparsed === null
+    ? { type: 'unchanged', content: source }
+    : { parsed: reparsed, content: normalized.content };
+}
+function normalizeCreatedDuration(
+  codec: TaskMarkdownCodec,
+  source: string,
+  normalized: NormalizedCreation,
+): LineEditResult | undefined {
+  const duration = normalized.parsed.planning.duration;
+  if (duration === undefined) return undefined;
+  const result = codec.applyLineEdit(normalized.content, { type: 'set-duration', value: duration });
+  if (result.type === 'invalid') return result;
+  return { type: result.content === source ? 'unchanged' : 'changed', content: result.content };
+}
+/** Only newly authored lines enter this shared creation normalization boundary. */
 export function normalizeCreatedTaskLine(codec: TaskMarkdownCodec, source: string): LineEditResult {
   const parsed = codec.parseLine(source, { filePath: '', line: 0 });
-  return parsed?.planning.duration === undefined
-    ? { type: 'unchanged', content: source }
-    : codec.applyLineEdit(source, { type: 'set-duration', value: parsed.planning.duration });
+  if (parsed === null) return { type: 'unchanged', content: source };
+  const normalized = normalizeLegacyScheduled(codec, source, parsed);
+  if ('type' in normalized) return normalized;
+  const duration = normalizeCreatedDuration(codec, source, normalized);
+  if (duration !== undefined) return duration;
+  return {
+    type: normalized.content === source ? 'unchanged' : 'changed',
+    content: normalized.content,
+  };
+}
+
+function hasLegacyScheduledSpan(parsed: ParsedTaskLine): boolean {
+  return parsed.spans.some(
+    (span) =>
+      span.kind === 'scheduled' ||
+      (span.kind === 'malformed-known' && span.malformedKind === 'scheduled'),
+  );
 }
 
 /** The single-line creation path shares validation and lifecycle stamping with root capture. */

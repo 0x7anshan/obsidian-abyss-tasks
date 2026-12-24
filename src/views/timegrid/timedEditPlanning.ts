@@ -4,6 +4,7 @@ import {
   durationMinutes,
   localDate,
   localTime,
+  taskDatesLocked,
   type TaskCommand,
   type TaskPatch,
   type TaskPlanning,
@@ -90,7 +91,7 @@ function boundaryPlanning(
   const planning = task.planning;
   const date = localDate(target.date);
   if (target.boundary !== 'create-span') return { ...planning, [target.boundary]: date };
-  const start = planning.start ?? planning.scheduled ?? planning.due;
+  const start = planning.start ?? planning.due;
   return start === undefined ? undefined : { ...planning, start, due: date };
 }
 
@@ -99,6 +100,7 @@ export function timedEditPlanning(
   edit: TimedCalendarEdit,
   previous = task,
 ): TaskPlanning | undefined {
+  if (taskDatesLocked(task)) return undefined;
   if (edit.type === 'boundary') return boundaryPlanning(task, edit.target);
   const planning =
     edit.type === 'move'
@@ -118,7 +120,7 @@ export function timedEditCommand(
   if (planning === undefined) return undefined;
   const occurrence = calendarOccurrenceForRender(task);
   const patch: TaskPatch = {};
-  for (const key of ['start', 'scheduled', 'due', 'time', 'duration'] as const) {
+  for (const key of ['start', 'due', 'time', 'duration'] as const) {
     if (planning[key] === task.planning[key]) continue;
     const value = planning[key];
     Object.assign(patch, {

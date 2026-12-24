@@ -165,13 +165,11 @@ function selectedTask(source: TaskOccurrenceResult): TaskSelectionNode | undefin
 
 function referenceDate(
   source: TaskOccurrenceResult,
-  policy: RecurrencePolicy,
+  _policy: RecurrencePolicy,
 ): LocalDate | undefined {
   const planning = selectedTask(source)?.planning;
   if (planning == null) return undefined;
-  return policy.removeScheduledDate
-    ? (planning.due ?? planning.start ?? planning.scheduled)
-    : (planning.due ?? planning.scheduled ?? planning.start);
+  return planning.due ?? planning.start;
 }
 
 function weekdayForReference(reference: LocalDate): Weekday {

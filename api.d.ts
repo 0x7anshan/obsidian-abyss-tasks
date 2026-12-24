@@ -196,7 +196,6 @@ export interface ReadyV1 extends ObservationV1 {
 export interface TaskDatesV1 {
   readonly created?: string;
   readonly start?: string;
-  readonly scheduled?: string;
   readonly due?: string;
   readonly completion?: string;
   readonly cancelled?: string;
@@ -286,7 +285,7 @@ export type TaskDependencyMutationResultV1 =
       readonly receipt?: TaskDependencyReceiptV1;
     };
 export interface DateFilterV1 {
-  readonly field: 'created' | 'start' | 'scheduled' | 'due' | 'completion' | 'cancelled';
+  readonly field: 'created' | 'start' | 'due' | 'completion' | 'cancelled';
   readonly from?: string;
   readonly to?: string;
 }

@@ -9,7 +9,6 @@ import {
 
 export interface ExtractedMetadata {
   due?: string;
-  scheduled?: string;
   start?: string;
   completion?: string;
   cancelledDate?: string;
@@ -194,7 +193,6 @@ export function extractMetadata(text: string): ExtractedMetadata {
   const recurrence = legacyRecurrenceFromParsed(parsed);
   return {
     ...(parsed.planning.due !== undefined && { due: parsed.planning.due }),
-    ...(parsed.planning.scheduled !== undefined && { scheduled: parsed.planning.scheduled }),
     ...(parsed.planning.start !== undefined && { start: parsed.planning.start }),
     ...(parsed.planning.completion !== undefined && { completion: parsed.planning.completion }),
     ...(parsed.planning.cancelled !== undefined && {

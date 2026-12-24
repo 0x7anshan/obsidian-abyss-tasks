@@ -34,7 +34,6 @@ interface Span {
 const markers = {
   created: '➕',
   start: '🛫',
-  scheduled: '⏳',
   due: '📅',
   cancelled: '❌',
   completion: '✅',

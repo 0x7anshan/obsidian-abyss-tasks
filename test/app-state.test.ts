@@ -1042,7 +1042,7 @@ import { localDate } from '../src/tasks';
 it('detaches and freezes calendar roles with the canonical center-card drag path', () => {
   const state = new AppState();
   const location = inspectorLocation('Root', ['Child']);
-  const roles: Array<'start' | 'scheduled'> = ['start', 'scheduled'];
+  const roles: Array<'start' | 'due'> = ['start', 'due'];
   state.set('draggingTaskNode', {
     source: 'center-card',
     task: location,
@@ -1058,7 +1058,7 @@ it('detaches and freezes calendar roles with the canonical center-card drag path
   expect(payload.calendar.occupied).toEqual({
     kind: 'point',
     date: '2026-10-10',
-    roles: ['start', 'scheduled'],
+    roles: ['start', 'due'],
   });
   expect(payload.task.node).toBe(payload.task.path[0]);
   expect(Reflect.set(payload.calendar.occupied, 'date', localDate('2026-10-11'))).toBe(false);

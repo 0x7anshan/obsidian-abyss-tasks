@@ -59,7 +59,6 @@ function compatibilityMarkdownTitle(parsed: ParsedTaskLine): string {
 function legacyPlanningFields(parsed: ParsedTaskLine): Partial<Task> {
   return {
     ...(parsed.planning.due !== undefined && { due: parsed.planning.due }),
-    ...(parsed.planning.scheduled !== undefined && { scheduled: parsed.planning.scheduled }),
     ...(parsed.planning.start !== undefined && { start: parsed.planning.start }),
     ...(parsed.planning.completion !== undefined && { completion: parsed.planning.completion }),
     ...(parsed.planning.cancelled !== undefined && {

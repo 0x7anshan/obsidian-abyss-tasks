@@ -215,7 +215,6 @@ function fieldUnchangedOrRequested(
 interface SchedulingContext {
   readonly previous: TaskSnapshot | SubtaskSnapshot;
   readonly current: TaskSnapshot | SubtaskSnapshot;
-  readonly anchor: 'scheduled' | 'due';
 }
 
 function planningField(
@@ -230,7 +229,7 @@ function planningField(
 
 function shiftedDate(
   context: SchedulingContext,
-  name: 'start' | 'due' | 'scheduled',
+  name: 'start' | 'due',
   days: number,
 ): LocalDate | undefined {
   const value = context.previous.planning[name];
@@ -238,14 +237,14 @@ function shiftedDate(
 }
 
 function shiftedPlanningHolds(context: SchedulingContext, days: number): boolean {
-  const { previous, anchor } = context;
+  const { previous } = context;
   if (previous.planning.start != null && previous.planning.due != null) {
     return (
       planningField(context, 'start', shiftedDate(context, 'start', days)) &&
       planningField(context, 'due', shiftedDate(context, 'due', days))
     );
   }
-  return planningField(context, anchor, shiftedDate(context, anchor, days));
+  return planningField(context, 'due', shiftedDate(context, 'due', days));
 }
 
 function updatedValue<T>(
@@ -350,7 +349,7 @@ function setTimeSlotHolds(
   command: Extract<TaskEditCommand, { readonly type: 'set-time-slot' }>,
 ): boolean {
   return (
-    planningField(context, context.anchor, command.date) &&
+    planningField(context, 'due', command.date) &&
     timingPreconditionHolds(context.previous, context.current, {
       time: { type: 'set', value: command.time },
       ...(command.duration === undefined
@@ -365,7 +364,7 @@ function extendSpanHolds(
   command: Extract<TaskEditCommand, { readonly type: 'extend-span' }>,
 ): boolean {
   const planning = context.previous.planning;
-  const anchorValue = planning.start ?? planning.scheduled ?? planning.due;
+  const anchorValue = planning.start ?? planning.due;
   return (
     anchorValue !== undefined &&
     planningField(context, 'start', planning.start ?? anchorValue) &&
@@ -408,7 +407,7 @@ function convertToAllDayHolds(
   command: Extract<TaskEditCommand, { readonly type: 'convert-to-all-day' }>,
 ): boolean {
   return (
-    planningField(context, context.anchor, command.date) &&
+    planningField(context, 'due', command.date) &&
     planningField(context, 'time', undefined) &&
     planningField(context, 'duration', undefined)
   );
@@ -419,11 +418,10 @@ function schedulingPreconditionHolds(
   previous: TaskStatusSnapshot,
   current: TaskStatusSnapshot,
 ): boolean {
-  const anchor = previous.planning.scheduled !== undefined ? 'scheduled' : 'due';
-  const context: SchedulingContext = { previous, current, anchor };
+  const context: SchedulingContext = { previous, current };
   switch (command.type) {
     case 'reschedule':
-      return planningField(context, anchor, command.date);
+      return planningField(context, 'due', command.date);
     case 'shift-schedule':
       return shiftedPlanningHolds(context, command.days);
     case 'move-time-slot':

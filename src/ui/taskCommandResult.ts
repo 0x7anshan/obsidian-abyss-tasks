@@ -274,6 +274,15 @@ function describeHierarchyPartial(recovery: TaskHierarchyRecovery): CommandError
   };
 }
 
+type TaskIssue = Extract<TaskCommandResult, { readonly type: 'invalid' }>['issues'][number];
+
+function invalidTaskUpdateMessage(issues: readonly TaskIssue[]): string {
+  if (issues.some((issue) => issue.code === 'unsafe-comment-continuation'))
+    return uiText('couldNotSaveCommentAStructuralMarker');
+  if (issues.some((issue) => issue.code === 'inverted-span')) return uiText('startAfterDue');
+  return uiText('theTaskUpdateIsInvalidAndWas');
+}
+
 function describeCommandError(
   result: Exclude<TaskCommandResult, { readonly type: 'ok' }>,
 ): CommandErrorDescription {
@@ -297,9 +306,7 @@ function describeCommandError(
       return { message: uiText('thisTaskNoLongerExists'), requiresRecovery: true };
     case 'invalid':
       return {
-        message: result.issues.some((issue) => issue.code === 'unsafe-comment-continuation')
-          ? uiText('couldNotSaveCommentAStructuralMarker')
-          : uiText('theTaskUpdateIsInvalidAndWas'),
+        message: invalidTaskUpdateMessage(result.issues),
         requiresRecovery: false,
       };
     case 'io-error':

@@ -46,7 +46,7 @@ describe('reconciling enabled rules', () => {
       {
         kind: 'setDate',
         id: 'day',
-        field: 'scheduled',
+        field: 'start',
         mode: 'set',
         source: { source: 'parent', field: 'due' },
       },
@@ -480,7 +480,7 @@ it('does not pass a rejected parent date to a child in a dry run', () => {
     {
       id: 'inherit',
       kind: 'setDate',
-      field: 'scheduled',
+      field: 'start',
       mode: 'set',
       source: { source: 'parent', field: 'due' },
     },

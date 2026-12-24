@@ -33,6 +33,7 @@ import { normalizeTaskTimelineSettings } from '../task-lists/taskTimelineSetting
 import { todayTaskOccurrence } from '../task-lists/todayTaskCategory';
 import type { TaskStatisticsSource } from '../tasks';
 import {
+  effectiveTaskPlanning,
   localDate,
   rootTaskNodeSnapshot,
   sameTaskNodeRef,
@@ -72,6 +73,7 @@ import type { CreationEditor, InspectorCreation } from '../ui/inspectorCreation'
 import { noInteractionOwnership, type InteractionOwnershipPort } from '../ui/interactionOwnership';
 import type { LocalSearchFocusTarget } from '../ui/localSearchKeys';
 import { showMenuAtMouseEventWithFocus } from '../ui/nativeMenuFocus';
+import { planningDateValidationMessage } from '../ui/planningDateValidation';
 import { mountAnchoredRecurrenceEditor } from '../ui/recurrence/RecurrenceEditor';
 import { runAsyncAction } from '../ui/runAsyncAction';
 import { showStatusMenuAt } from '../ui/statusMenu';
@@ -1446,7 +1448,11 @@ export class CenterPanel {
       settings: () =>
         normalizeTaskTimelineSettings(this.taskCollectionState_abyssPrivate().timeline),
       now: () => new Date(),
-      planning: (value) => ('root' in value ? value.node.planning : value.menu.planning),
+      planning: (value) =>
+        effectiveTaskPlanning(
+          'root' in value ? value.node.status : value.menu.status,
+          'root' in value ? value.node.planning : value.menu.planning,
+        ),
       completed: (value) => ('root' in value ? value.node.status : value.menu.status) === 'done',
       snapshot: (key) => this.timelineSnapshot_abyssPrivate(key),
       commit: (task, patch, accept) =>
@@ -4855,6 +4861,13 @@ export class CenterPanel {
       boundary: this.el,
       interactionOwnership: this.interactionOwnership_abyssPrivate,
       ...(initialValue !== undefined && { initialValue }),
+      validate: (value) => {
+        for (const task of tasks) {
+          const message = planningDateValidationMessage(commandNode(task).planning, 'due', value);
+          if (message !== undefined) return message;
+        }
+        return undefined;
+      },
       onPick: (inputValue, pick) => {
         // A pick made by leaving the picker arms no focus continuity: focus stays where it went.
         const commit = (snapshots: readonly TaskCommandSubject[]): void => {

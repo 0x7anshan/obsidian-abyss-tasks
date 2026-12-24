@@ -76,22 +76,16 @@ describe('getTaskDateCategory', () => {
     expect(getTaskDateCategory(task({ planning: { due: '2030-12-31' } }), TODAY)).toBe('upcoming');
   });
 
-  // ── Date priority: due > scheduled > start ──────────────────────────────
+  // ── Date priority: due > start ──────────────────────────────────────────
 
-  it('uses due when both due and scheduled are present', () => {
-    // due is today, scheduled is yesterday → today (due wins)
-    expect(
-      getTaskDateCategory(task({ planning: { due: TODAY, scheduled: YESTERDAY } }), TODAY),
-    ).toBe('today');
-  });
-
-  it('uses scheduled when due is absent', () => {
-    expect(getTaskDateCategory(task({ planning: { scheduled: YESTERDAY } }), TODAY)).toBe(
-      'overdue',
+  it('uses due when both due and start are present', () => {
+    // due is today, start is yesterday → today (due wins)
+    expect(getTaskDateCategory(task({ planning: { due: TODAY, start: YESTERDAY } }), TODAY)).toBe(
+      'today',
     );
   });
 
-  it('uses start when due and scheduled are absent', () => {
+  it('uses start when due is absent', () => {
     expect(getTaskDateCategory(task({ planning: { start: TOMORROW } }), TODAY)).toBe('upcoming');
   });
 

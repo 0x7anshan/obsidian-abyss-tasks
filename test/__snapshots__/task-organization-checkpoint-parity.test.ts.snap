@@ -2067,6 +2067,10 @@ exports[`matches checkpoint ordering, groups, counts, scores, aliases and member
         "note:b/Same.md",
         1,
       ],
+      [
+        "["unresolved","b/Same.md","Unknown"]",
+        1,
+      ],
     ],
     "rows": [
       [
@@ -2085,8 +2089,16 @@ exports[`matches checkpoint ordering, groups, counts, scores, aliases and member
           "label": "b/Same",
         },
       ],
+      [
+        "["task-occurrence","outgoing-link","[\\"unresolved\\",\\"b/Same.md\\",\\"Unknown\\"]","b/Same.md:2"]",
+        1,
+        {
+          "key": "["unresolved","b/Same.md","Unknown"]",
+          "label": "Unknown",
+        },
+      ],
     ],
-    "total": 1,
+    "total": 2,
   },
   "membership/2/true": {
     "counts": [
@@ -2098,6 +2110,10 @@ exports[`matches checkpoint ordering, groups, counts, scores, aliases and member
         "note:b/Same.md",
         1,
       ],
+      [
+        "["unresolved","b/Same.md","Unknown"]",
+        1,
+      ],
     ],
     "rows": [
       [
@@ -2116,8 +2132,16 @@ exports[`matches checkpoint ordering, groups, counts, scores, aliases and member
           "label": "b/Same",
         },
       ],
+      [
+        "["task-occurrence","outgoing-link","[\\"unresolved\\",\\"b/Same.md\\",\\"Unknown\\"]","b/Same.md:2"]",
+        0,
+        {
+          "key": "["unresolved","b/Same.md","Unknown"]",
+          "label": "Unknown",
+        },
+      ],
     ],
-    "total": 1,
+    "total": 2,
   },
   "membership/3/false": {
     "counts": [
@@ -9515,6 +9539,11 @@ exports[`matches checkpoint ordering, groups, counts, scores, aliases and member
         null,
       ],
       [
+        "b/Same.md:2",
+        1,
+        null,
+      ],
+      [
         "a/Same.md:6",
         1,
         null,
@@ -9552,11 +9581,6 @@ exports[`matches checkpoint ordering, groups, counts, scores, aliases and member
       [
         "b/Same.md:3",
         2,
-        null,
-      ],
-      [
-        "b/Same.md:2",
-        1,
         null,
       ],
     ],
@@ -9566,11 +9590,6 @@ exports[`matches checkpoint ordering, groups, counts, scores, aliases and member
     "counts": [],
     "rows": [
       [
-        "b/Same.md:2",
-        1,
-        null,
-      ],
-      [
         "b/Same.md:3",
         2,
         null,
@@ -9607,6 +9626,11 @@ exports[`matches checkpoint ordering, groups, counts, scores, aliases and member
       ],
       [
         "a/Same.md:6",
+        1,
+        null,
+      ],
+      [
+        "b/Same.md:2",
         1,
         null,
       ],
@@ -9869,6 +9893,14 @@ exports[`matches checkpoint ordering, groups, counts, scores, aliases and member
         },
       ],
       [
+        "b/Same.md:2",
+        1,
+        {
+          "key": "D",
+          "label": "Normal",
+        },
+      ],
+      [
         "a/Same.md:6",
         1,
         {
@@ -9919,14 +9951,6 @@ exports[`matches checkpoint ordering, groups, counts, scores, aliases and member
       [
         "b/Same.md:3",
         2,
-        {
-          "key": "D",
-          "label": "Normal",
-        },
-      ],
-      [
-        "b/Same.md:2",
-        1,
         {
           "key": "D",
           "label": "Normal",
@@ -9956,14 +9980,6 @@ exports[`matches checkpoint ordering, groups, counts, scores, aliases and member
         },
       ],
       [
-        "b/Same.md:2",
-        1,
-        {
-          "key": "D",
-          "label": "Normal",
-        },
-      ],
-      [
         "b/Same.md:3",
         2,
         {
@@ -10013,6 +10029,14 @@ exports[`matches checkpoint ordering, groups, counts, scores, aliases and member
       ],
       [
         "a/Same.md:6",
+        1,
+        {
+          "key": "D",
+          "label": "Normal",
+        },
+      ],
+      [
+        "b/Same.md:2",
         1,
         {
           "key": "D",
@@ -10091,6 +10115,14 @@ exports[`matches checkpoint ordering, groups, counts, scores, aliases and member
         },
       ],
       [
+        "b/Same.md:2",
+        1,
+        {
+          "key": "b/Same.md",
+          "label": "b/Same",
+        },
+      ],
+      [
         "b/Same.md:1",
         0,
         {
@@ -10109,14 +10141,6 @@ exports[`matches checkpoint ordering, groups, counts, scores, aliases and member
       [
         "b/Same.md:3",
         2,
-        {
-          "key": "b/Same.md",
-          "label": "b/Same",
-        },
-      ],
-      [
-        "b/Same.md:2",
-        1,
         {
           "key": "b/Same.md",
           "label": "b/Same",
@@ -10178,14 +10202,6 @@ exports[`matches checkpoint ordering, groups, counts, scores, aliases and member
         },
       ],
       [
-        "b/Same.md:2",
-        1,
-        {
-          "key": "b/Same.md",
-          "label": "b/Same",
-        },
-      ],
-      [
         "b/Same.md:3",
         2,
         {
@@ -10204,6 +10220,14 @@ exports[`matches checkpoint ordering, groups, counts, scores, aliases and member
       [
         "b/Same.md:0",
         2,
+        {
+          "key": "b/Same.md",
+          "label": "b/Same",
+        },
+      ],
+      [
+        "b/Same.md:2",
+        1,
         {
           "key": "b/Same.md",
           "label": "b/Same",

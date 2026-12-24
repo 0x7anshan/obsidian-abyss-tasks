@@ -196,7 +196,7 @@ export function queryApiForTasks(
         .filter((task) => query?.statuses === undefined || query.statuses.includes(task.status))
         .filter((task) => {
           if (query?.dateRange == null) return true;
-          const date = task.planning.due ?? task.planning.scheduled ?? task.planning.start;
+          const date = task.planning.due ?? task.planning.start;
           return date !== undefined && date >= query.dateRange.from && date <= query.dateRange.to;
         }),
     forCalendarProjection: (dates) => {
@@ -208,10 +208,10 @@ export function queryApiForTasks(
       }));
       return {
         materialized: sources.filter(({ node }) => {
-          const { start, scheduled, due } = node.planning;
+          const { start, due } = node.planning;
           if (start != null && due != null)
             return dates.some((date) => date >= start && date <= due);
-          return [scheduled, due].some((date) => date !== undefined && wanted.has(date));
+          return [due].some((date) => date !== undefined && wanted.has(date));
         }),
         recurringSources: sources.filter(
           ({ node }) =>

@@ -137,7 +137,7 @@ it('returns canonical recurrence issues while retaining the prior valid task pla
   const accepted = ok(await prepare(request('every week on Wednesday')));
   expect(accepted.after).toMatchObject({
     recurrence: 'every week on Wednesday',
-    dates: { scheduled: '2026-11-11' },
+    dates: { due: '2026-11-11' },
     time: '10:00',
   });
   expect(await h.read('a.md')).toBe(original);

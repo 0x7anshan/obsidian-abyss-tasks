@@ -3,6 +3,7 @@ import type {
   CalendarTaskSource,
 } from '../application/TaskApplicationApi';
 import { taskSnapshotWithStatuses } from '../domain/cloneTaskSnapshot';
+import { effectiveTaskPlanning } from '../domain/taskDates';
 import {
   stableTaskOrder,
   type LocalDate,
@@ -67,8 +68,10 @@ function activeRecurringSources(
 /** Dated occurrences and active recurrence owners share one source graph per file. */
 export class TaskCalendarIndex {
   private readonly dates = new TaskDateIndex<CalendarTaskSource>(
-    (source) => calendarDatesForPlanning(source.node.planning),
-    (source) => calendarRangeForPlanning(source.node.planning),
+    (source) =>
+      calendarDatesForPlanning(effectiveTaskPlanning(source.node.status, source.node.planning)),
+    (source) =>
+      calendarRangeForPlanning(effectiveTaskPlanning(source.node.status, source.node.planning)),
   );
   private readonly recurring = new Map<string, readonly CalendarTaskSource[]>();
 

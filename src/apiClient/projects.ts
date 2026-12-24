@@ -84,16 +84,28 @@ export function sameProjectSchema(before: ProjectSchemaV1, current: ProjectSchem
   );
 }
 
-function validTaskPlanning(initial: NonNullable<TaskCreateTreeV1['initial']>): boolean {
-  const date = (field: typeof initial.due): string | undefined =>
+type TaskInitial = NonNullable<TaskCreateTreeV1['initial']>;
+function validInitialPlanningDates(
+  initial: TaskInitial,
+  date: (field: TaskInitial['due']) => string | undefined,
+): boolean {
+  const scheduled = date(initial.scheduled),
+    authoredDue = date(initial.due);
+  if (authoredDue !== undefined && scheduled !== undefined && authoredDue !== scheduled)
+    return false;
+  const start = date(initial.start),
+    due = authoredDue ?? scheduled;
+  return start === undefined || due === undefined || start <= due;
+}
+function validInitialPlanningTimes(initial: TaskInitial): void {
+  if (initial.time?.type === 'set') localTime(initial.time.value);
+  if (initial.durationMinutes?.type === 'set') durationMinutes(initial.durationMinutes.value);
+}
+function validTaskPlanning(initial: TaskInitial): boolean {
+  const date = (field: TaskInitial['due']): string | undefined =>
     field?.type === 'set' ? localDate(field.value) : undefined;
   try {
-    date(initial.scheduled);
-    const start = date(initial.start),
-      due = date(initial.due);
-    if (initial.time?.type === 'set') localTime(initial.time.value);
-    if (initial.durationMinutes?.type === 'set') durationMinutes(initial.durationMinutes.value);
-    return start === undefined || due === undefined || start <= due;
+    return validInitialPlanningDates(initial, date) && (validInitialPlanningTimes(initial), true);
   } catch {
     return false;
   }

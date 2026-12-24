@@ -81,7 +81,7 @@ describe('CenterPanel pure helpers', () => {
       expect(result.map((t) => t.node.title)).toEqual(['no tag']);
     });
 
-    it('today includes only tasks due or scheduled today', () => {
+    it('today includes only tasks due or starting today', () => {
       const tasks = [
         task({
           title: 'dueToday',
@@ -89,9 +89,9 @@ describe('CenterPanel pure helpers', () => {
           source: { originalMarkdown: '- [ ] dueToday', originalBlock: '- [ ] dueToday' },
         }),
         task({
-          title: 'schedToday',
-          planning: { scheduled: TODAY },
-          source: { originalMarkdown: '- [ ] schedToday', originalBlock: '- [ ] schedToday' },
+          title: 'startToday',
+          planning: { start: TODAY },
+          source: { originalMarkdown: '- [ ] startToday', originalBlock: '- [ ] startToday' },
         }),
         task({
           title: 'dnToday',
@@ -105,7 +105,7 @@ describe('CenterPanel pure helpers', () => {
       const result = call<TaskNodeSnapshot[]>(panel, 'getFilteredTasks');
       expect(result.map((t) => t.node.title).sort((a, b) => a.localeCompare(b))).toEqual([
         'dueToday',
-        'schedToday',
+        'startToday',
       ]);
     });
 
@@ -124,12 +124,12 @@ describe('CenterPanel pure helpers', () => {
       expect(result.map((t) => t.node.title)).toEqual(['overdue']);
     });
 
-    it('today excludes past scheduled dates and undated tasks', () => {
+    it('today excludes past start dates and undated tasks', () => {
       const tasks = [
         task({
-          title: 'sched-overdue',
-          planning: { scheduled: '2026-06-20' },
-          source: { originalMarkdown: '- [ ] sched-overdue', originalBlock: '- [ ] sched-overdue' },
+          title: 'start-past',
+          planning: { start: '2026-06-20' },
+          source: { originalMarkdown: '- [ ] start-past', originalBlock: '- [ ] start-past' },
         }),
         task({
           title: 'dn-overdue',
@@ -219,14 +219,14 @@ describe('CenterPanel pure helpers', () => {
       expect(result.map((t) => t.node.title)).toEqual(['near', 'far']);
     });
 
-    it('upcoming includes scheduled tasks and excludes undated tasks', () => {
+    it('upcoming includes future start tasks and excludes undated tasks', () => {
       // Dates relative to "now" so the test stays correct as real time passes.
-      const sched = moment().add(3, 'days').format('YYYY-MM-DD');
+      const start = moment().add(3, 'days').format('YYYY-MM-DD');
       const tasks = [
         task({
-          title: 'sched',
-          planning: { scheduled: sched },
-          source: { originalMarkdown: '- [ ] sched', originalBlock: '- [ ] sched' },
+          title: 'start',
+          planning: { start },
+          source: { originalMarkdown: '- [ ] start', originalBlock: '- [ ] start' },
         }),
         task({
           title: 'dn',
@@ -237,7 +237,7 @@ describe('CenterPanel pure helpers', () => {
       const { panel, state } = makePanel(tasks);
       state.set('selectedList', 'upcoming');
       const result = call<TaskNodeSnapshot[]>(panel, 'getFilteredTasks');
-      expect(result.map((t) => t.node.title)).toEqual(['sched']);
+      expect(result.map((t) => t.node.title)).toEqual(['start']);
     });
 
     it('default string selection returns all open tasks', () => {
@@ -983,7 +983,7 @@ describe('getFilteredTasks respects property filters', () => {
   it('date filter matches explicit planning dates, not daily-note metadata', () => {
     const { panel, state } = makePanel([
       task({ title: 'due', status: 'open', planning: { due: '2026-01-10' } }),
-      task({ title: 'sched', status: 'open', planning: { scheduled: '2026-01-10' } }),
+      task({ title: 'start', status: 'open', planning: { start: '2026-01-10' } }),
       task({ title: 'daily', status: 'open', presentation: {} }),
       task({ title: 'other', status: 'open', planning: { due: '2026-01-11' } }),
     ]);
@@ -995,7 +995,7 @@ describe('getFilteredTasks respects property filters', () => {
     state.set('selectedList', 'all-tasks' as unknown as ListSelection);
     const tasks = call<TaskNodeSnapshot[]>(panel, 'getFilteredTasks');
     expect(tasks).toHaveLength(2);
-    expect(tasks.map((t) => t.node.title)).toEqual(expect.arrayContaining(['due', 'sched']));
+    expect(tasks.map((t) => t.node.title)).toEqual(expect.arrayContaining(['due', 'start']));
   });
 
   it('multiple property filters are combined with AND', () => {

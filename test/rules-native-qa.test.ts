@@ -9,7 +9,7 @@ import { expectDefined } from './helpers';
 
 const scope = '__qa__/case';
 const cases = generateCases(scope, '2026-12-10');
-it.each(['start', 'scheduled', 'due'])(
+it.each(['start', 'due'])(
   'expects no warning for a same-date %s fill and checks real diagnostics at their owning action',
   (target) => {
     const c = expectDefined(cases.find((c) => c.id === `date-${target}-fill-task-${target}`));
@@ -38,9 +38,9 @@ it.each(['start', 'scheduled', 'due'])(
 );
 it('audits all advertised combinations and the fourteen original recipes from the exercised AST', () => {
   const audit = verifyCoverage(cases);
-  expect(audit.verified).toBe(235);
+  expect(audit.verified).toBe(190);
   expect(Object.fromEntries(Object.entries(audit.groups).map(([k, v]) => [k, v.verified]))).toEqual(
-    { field: 88, relation: 18, action: 25, date: 90, example: 14 },
+    { field: 83, relation: 18, action: 23, date: 52, example: 14 },
   );
   const first = expectDefined(cases[0]);
   expect(() => verifyCoverage(cases.slice(1))).toThrow('Missing');

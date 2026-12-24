@@ -108,6 +108,34 @@ const ALLOWED_WRITER_CALLS: Record<string, AllowedWriter> = {
 };
 
 const PUBLIC_TASK_EXPORT_CONSUMERS: Record<string, readonly string[]> = {
+  effectiveTaskDue: [
+    'src/panels/calendar/CalendarMode.ts',
+    'src/panels/center/TaskCardRenderer.ts',
+    'src/task-lists/todayTaskCategory.ts',
+    'src/ui/calendarEditWitness.ts',
+    'src/views/TodayView.ts',
+    'src/views/calendarOccurrences.ts',
+    'src/views/taskGrouping.ts',
+    'src/views/timegrid/renderAllDay.ts',
+  ],
+  effectiveTaskPlanning: [
+    'src/panels/CenterPanel.ts',
+    'src/task-lists/TaskListSelector.ts',
+    'src/ui/taskMetadataDisplay.ts',
+    'src/views/TodayView.ts',
+    'src/views/calendarOccurrences.ts',
+    'src/views/spanInteractions.ts',
+    'src/views/timegrid/renderTimedBlocks.ts',
+  ],
+  taskDatesLocked: [
+    'src/panels/calendar/calendarCommands.ts',
+    'src/panels/task-collection/TaskTimelineSurface.ts',
+    'src/views/calendarOccurrences.ts',
+    'src/views/spanInteractions.ts',
+    'src/views/timegrid/renderTimedBlocks.ts',
+    'src/views/timegrid/timedEditPlanning.ts',
+    'src/views/timegrid/timedInteractions.ts',
+  ],
   editTaskDependencies: ['src/panels/task-collection/canvasCommands.ts'],
   taskNodeAtSourcePath: ['src/rules/RuleTaskWriter.ts'],
   TaskCheckedMutationApi: ['src/rules/RuleTaskWriter.ts'],

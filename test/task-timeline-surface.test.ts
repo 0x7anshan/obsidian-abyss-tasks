@@ -439,7 +439,7 @@ it('centers Today, keeps a fractional zoom center, and centers active scales wit
 });
 
 it('retains pending Today until nonzero measurement and yields to a newer reveal', () => {
-  const h = continuousTimeline(0, { scheduled: localDate('2032-04-08') });
+  const h = continuousTimeline(0, { due: localDate('2032-04-08') });
   try {
     h.surface.reveal('one');
     h.resize(900);
@@ -520,19 +520,13 @@ it('rebases repeatedly in both directions with continuous coordinates and retain
   }
 });
 
-it('reveals a Scheduled-only task that is in the physical buffer but outside the exposed viewport without replacing its card', () => {
-  const h = continuousTimeline(900, { scheduled: localDate('2027-04-08') });
+it('reveals a due-only task that is in the physical buffer but outside the exposed viewport without replacing its card', () => {
+  const h = continuousTimeline(900, { due: localDate('2027-04-08') });
   try {
     const card = h.surface.element('one');
-    const scheduled = expectDefined(
-      h.host.querySelector<HTMLElement>(
-        '.abyss-task-timeline-scheduled-track .abyss-project-timeline-bar',
-      ),
-    );
     const state = expectDefined(
       h.host.querySelector<HTMLButtonElement>('.abyss-project-timeline-state'),
     );
-    expect(scheduled.hidden).toBe(false);
     expect(state.hidden).toBe(false);
     expect(state.disabled).toBe(false);
     state.click();
@@ -825,7 +819,7 @@ it.each(['commit', 'cancel'] as const)(
 );
 
 it('gives an immediate reveal priority over a pending restored center', () => {
-  const h = continuousTimeline(900, { scheduled: localDate('2026-10-29') });
+  const h = continuousTimeline(900, { due: localDate('2026-10-29') });
   try {
     h.surface.restoreScroll(h.surface.captureScroll());
     h.host.scrollLeft += 4;
@@ -839,7 +833,7 @@ it('gives an immediate reveal priority over a pending restored center', () => {
 });
 
 it('positions a revealed row at the native offset and reconciles an immediate return before any scroll event', () => {
-  const h = continuousTimeline(900, { scheduled: localDate('2027-04-08') }, undefined, 5000);
+  const h = continuousTimeline(900, { due: localDate('2027-04-08') }, undefined, 5000);
   try {
     h.flush();
     const originalLeft = h.host.scrollLeft;

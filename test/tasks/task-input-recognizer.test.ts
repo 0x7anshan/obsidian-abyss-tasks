@@ -946,7 +946,9 @@ describe('extended clock atoms cannot supply an inner clock', () => {
     const result = project(createTaskInputState(raw));
     expect(result.markdownBody).toBe(raw);
     expect(result.initial.time).toBeUndefined();
-    expect(result.initial.due).toBeUndefined();
+    expect(result.initial.due).toEqual(
+      raw.includes('⏳') ? { type: 'set', value: '2026-10-14' } : undefined,
+    );
   });
 
   it('still recognizes an independent clock beyond a rejected atom', () => {

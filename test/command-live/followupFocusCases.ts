@@ -8,7 +8,7 @@ const proposedFocusGuidanceCases: readonly EvalCase[] = [
     split: 'development',
     files: files('# Inbox\n', {
       'Workshop log.md':
-        '# Workshop log\n- [ ] Recheck the Morrow lens calibration log #optics ⏳ 2026-12-02 📅 2026-12-12\n- [ ] Keep the spare prism sealed #inventory 📅 2027-02-03\n  - Do not open before the audit.\n',
+        '# Workshop log\n- [ ] Recheck the Morrow lens calibration log #optics 🛫 2026-12-02 📅 2026-12-12\n- [ ] Keep the spare prism sealed #inventory 📅 2027-02-03\n  - Do not open before the audit.\n',
       'Field note.md': '---\nprotected: true\n---\n# Field note\nLeave this note unchanged.\n',
     }),
     turns: [
@@ -19,13 +19,13 @@ const proposedFocusGuidanceCases: readonly EvalCase[] = [
           trees: [
             tree('Recheck the Morrow lens calibration log', {
               tags: ['#optics'],
-              dates: { scheduled: '2026-12-02', due: '2027-01-09' },
+              dates: { start: '2026-12-02', due: '2027-01-09' },
             }),
           ],
           publicTrees: [
             tree('Recheck the Morrow lens calibration log', {
               tags: ['#optics'],
-              dates: { scheduled: '2026-12-02', due: '2026-12-12' },
+              dates: { start: '2026-12-02', due: '2026-12-12' },
               source: { path: 'Workshop log.md', line: 1 },
             }),
             tree('Keep the spare prism sealed', {
@@ -47,7 +47,7 @@ const proposedFocusGuidanceCases: readonly EvalCase[] = [
             'control.md':
               '---\nprotected: true\n---\n# Control\r\n- [ ] Untouched [unknown:: keep] #control\r\n',
             'Workshop log.md':
-              '# Workshop log\n- [ ] Recheck the Morrow lens calibration log #optics ⏳ 2026-12-02 📅 2026-12-12\n- [ ] Keep the spare prism sealed #inventory 📅 2027-02-03\n  - Do not open before the audit.\n',
+              '# Workshop log\n- [ ] Recheck the Morrow lens calibration log #optics 🛫 2026-12-02 📅 2026-12-12\n- [ ] Keep the spare prism sealed #inventory 📅 2027-02-03\n  - Do not open before the audit.\n',
             'Field note.md':
               '---\nprotected: true\n---\n# Field note\nLeave this note unchanged.\n',
           },

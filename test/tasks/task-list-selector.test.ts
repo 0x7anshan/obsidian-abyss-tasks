@@ -110,7 +110,7 @@ describe('selectTaskList', () => {
     snapshot('untagged', { line: 1 }),
     snapshot('today due', { line: 2, planning: { due: today } }),
     snapshot('overdue', { line: 3, planning: { due: '2026-07-12' as LocalDate } }),
-    snapshot('future', { line: 4, planning: { scheduled: '2026-07-14' as LocalDate } }),
+    snapshot('future', { line: 4, planning: { due: '2026-07-14' as LocalDate } }),
     snapshot('tagged', {
       line: 5,
       tags: ['#work'],
@@ -145,7 +145,7 @@ describe('selectTaskList', () => {
       task({
         source: { filePath: 'tasks.md' },
         title: 'early scheduled',
-        planning: { scheduled: today, due: '2026-07-14', time: '08:00' },
+        planning: { start: today, due: '2026-07-14', time: '08:00' },
       }),
       task({
         source: { filePath: 'tasks.md' },
@@ -155,12 +155,12 @@ describe('selectTaskList', () => {
       task({
         source: { filePath: 'tasks.md' },
         title: 'same morning',
-        planning: { scheduled: today, due: '2026-07-20', time: '09:00' },
+        planning: { start: today, due: '2026-07-20', time: '09:00' },
       }),
       task({
         source: { filePath: 'tasks.md' },
         title: 'overdue',
-        planning: { due: '2026-07-12', scheduled: today, time: '20:00' },
+        planning: { due: '2026-07-12', time: '20:00' },
       }),
     ];
     expect(titles(candidates, 'today')).toEqual([
@@ -207,20 +207,20 @@ describe('selectTaskList', () => {
         title: 'completed overlap',
         source: { line: 1 },
         status: 'done',
-        planning: { due: '2026-10-02', scheduled: '2026-10-03', completion: '2026-10-03' },
+        planning: { due: '2026-10-02', completion: '2026-10-03' },
       }),
       task({ title: 'open due today', source: { line: 2 }, planning: { due: '2026-10-03' } }),
       task({
-        title: 'past scheduled only',
+        title: 'past due only',
         source: { line: 3 },
         status: 'done',
-        planning: { scheduled: '2026-10-02' },
+        planning: { due: '2026-10-02' },
       }),
       task({
-        title: 'scheduled today before future due',
+        title: 'future due done',
         source: { line: 4 },
         status: 'done',
-        planning: { due: '2026-10-04', scheduled: '2026-10-03' },
+        planning: { due: '2026-10-04' },
       }),
     ];
     expect(
@@ -562,16 +562,16 @@ describe('selectTaskList', () => {
     expect(titles([startOnly], 'today')).toEqual(['start only']);
   });
 
-  it('includes Today when scheduled matches despite a future due date', () => {
-    const scheduled = snapshot('scheduled', {
-      planning: { due: '2026-07-20' as LocalDate, scheduled: today },
+  it('includes Today when start matches despite a future due date', () => {
+    const active = snapshot('active', {
+      planning: { due: '2026-07-20' as LocalDate, start: today },
     });
     const daily = snapshot('daily', {
       line: 1,
       planning: { due: '2026-07-20' as LocalDate },
       presentation: { linkCount: 0 },
     });
-    expect(titles([scheduled, daily], 'today')).toEqual(['scheduled']);
+    expect(titles([active, daily], 'today')).toEqual(['active']);
   });
 
   it('uses only planning dates for list membership, date filters, and date sorting', () => {
@@ -584,9 +584,9 @@ describe('selectTaskList', () => {
       presentation: { linkCount: 0 },
     });
     const dueToday = snapshot('due today', { line: 3, planning: { due: today } });
-    const scheduledToday = snapshot('scheduled today', {
+    const startToday = snapshot('start today', {
       line: 4,
-      planning: { scheduled: today },
+      planning: { start: today },
     });
     const overdueDue = snapshot('overdue due', {
       line: 5,
@@ -607,10 +607,10 @@ describe('selectTaskList', () => {
       filters: [],
     };
 
-    expect(titles([dailyOnly, dueToday, scheduledToday, overdueDue], 'today')).toEqual([
+    expect(titles([dailyOnly, dueToday, startToday, overdueDue], 'today')).toEqual([
       'overdue due',
       'due today',
-      'scheduled today',
+      'start today',
     ]);
     expect(titles([tomorrowDailyOnly, futureDue], 'upcoming')).toEqual(['future due']);
     expect(

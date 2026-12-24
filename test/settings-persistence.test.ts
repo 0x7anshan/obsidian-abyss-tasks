@@ -236,6 +236,43 @@ describe('SettingsPersistenceCoordinator migration', () => {
     expect(reloaded.settings.pinnedTags).toEqual(['#three', '#one', '#two']);
   });
 
+  it('normalizes hidden rail modes as static settings and keeps view state unchanged', async () => {
+    const port = memoryPort(
+      markedStatic({
+        hiddenRailModes: ['search', 'calendar', 'search', 'future-mode', 7],
+      }),
+      stateEnvelope({ futureView: { keep: true } }),
+    );
+    const coordinator = new SettingsPersistenceCoordinator(port);
+    const { settings } = await coordinator.loadSettings(DEFAULT_SETTINGS);
+    expect(settings.hiddenRailModes).toEqual(['calendar', 'search']);
+    const originalView = port.stateText;
+    settings.hiddenRailModes = ['projects'];
+    port.writes.length = 0;
+
+    await coordinator.saveSettings(settings);
+
+    expect(port.writes).toEqual(['data.json']);
+    expect(port.stateText).toBe(originalView);
+    expect(port.staticData).toMatchObject({ hiddenRailModes: ['projects'] });
+    const reloaded = await new SettingsPersistenceCoordinator(port).loadSettings(DEFAULT_SETTINGS);
+    expect(reloaded.settings.hiddenRailModes).toEqual(['projects']);
+  });
+
+  it.each([undefined, null, 'calendar', { 0: 'calendar' }])(
+    'shows every rail item when hiddenRailModes is %j',
+    async (hiddenRailModes) => {
+      const staticData = markedStatic();
+      if (hiddenRailModes === undefined) delete staticData['hiddenRailModes'];
+      else staticData['hiddenRailModes'] = hiddenRailModes;
+      const coordinator = new SettingsPersistenceCoordinator(
+        memoryPort(staticData, stateEnvelope()),
+      );
+      const { settings } = await coordinator.loadSettings(DEFAULT_SETTINGS);
+      expect(settings.hiddenRailModes).toEqual([]);
+    },
+  );
+
   it.each([
     [undefined, 'A'],
     [7, 'A'],
@@ -1451,275 +1488,6 @@ describe('SettingsPersistenceCoordinator migration', () => {
     expect(saved.views.projects.table.columns).not.toContain(null);
     expect(saved.views.projects.table.columns[0]).toMatchObject({ id: 'name', future: 'keep' });
   });
-});
-
-describe('portable desktop MCP preferences', () => {
-  const enabled = { enabled: true, port: 27124, authorization: true };
-  const disabled = { enabled: false, port: 29000, authorization: false };
-
-  it('keeps a synced desktop policy on a phone view save and rejects stale policy edits', async () => {
-    const port = memoryPort(markedStatic(), {
-      ...stateEnvelope(),
-      mcp: { desktop: { ...enabled, authorization: false }, extra: 2 },
-    });
-    const phone = new SettingsPersistenceCoordinator(port);
-    const desktop = new SettingsPersistenceCoordinator(port);
-    const { settings } = await phone.loadSettings(DEFAULT_SETTINGS);
-    await desktop.loadSettings(DEFAULT_SETTINGS);
-    await desktop.saveDesktopMcp(disabled);
-    settings.sectionCollapse.tags = true;
-    await phone.saveViewState(settings);
-    expect(JSON.parse(expectDefined(port.stateText))).toMatchObject({
-      mcp: { desktop: disabled, extra: 2 },
-      views: { sectionCollapse: { tags: true } },
-    });
-    await expect(phone.saveDesktopMcp({ ...enabled, port: 31111 })).rejects.toThrow(/reload/iu);
-    await desktop.saveDesktopMcp(enabled);
-    expect(JSON.parse(expectDefined(port.stateText))).toMatchObject({
-      mcp: { desktop: enabled },
-      views: { sectionCollapse: { tags: true } },
-    });
-  });
-
-  it('honors deletion of synced preferences and stops on a newly incompatible envelope', async () => {
-    const port = memoryPort(markedStatic(), { ...stateEnvelope(), mcp: { desktop: enabled } });
-    const local = new SettingsPersistenceCoordinator(port);
-    const { settings } = await local.loadSettings(DEFAULT_SETTINGS);
-    port.stateText = JSON.stringify({ ...stateEnvelope(), remote: 3 });
-    settings.sectionCollapse.tags = true;
-    await local.saveViewState(settings);
-    expect(JSON.parse(expectDefined(port.stateText))).not.toHaveProperty('mcp');
-    expect(JSON.parse(expectDefined(port.stateText))).toHaveProperty('remote', 3);
-    const newer = JSON.stringify({ schemaVersion: 99, views: {} });
-    port.stateText = newer;
-    settings.sectionCollapse.tags = false;
-    await expect(local.saveViewState(settings)).rejects.toThrow();
-    await expect(local.saveDesktopMcp(disabled)).rejects.toThrow();
-    expect(port.stateText).toBe(newer);
-  });
-
-  it('keeps preferences in state.json and preserves other platforms, extensions and views', async () => {
-    const stored = {
-      ...stateEnvelope({ futureView: { keep: true } }),
-      mcp: { desktop: { ...disabled, extension: 4 }, mobile: { enabled: false }, future: 5 },
-      recovery: { original: 6 },
-    };
-    const port = memoryPort(markedStatic(), stored);
-    const coordinator = new SettingsPersistenceCoordinator(port);
-    const { settings } = await coordinator.loadSettings(DEFAULT_SETTINGS);
-    expect(coordinator.readDesktopMcp()).toEqual(disabled);
-    const submitted = { ...enabled, token: 'private', journal: ['device-only'] };
-    const saving = coordinator.saveDesktopMcp(submitted);
-    submitted.port = 12345;
-    await saving;
-    expect(JSON.parse(expectDefined(port.stateText))).toEqual({
-      ...stored,
-      mcp: { ...stored.mcp, desktop: { ...enabled, extension: 4 } },
-    });
-    settings.taskPrefix = '#test';
-    await coordinator.saveSettings(settings);
-    expect(port.staticData).not.toHaveProperty('mcp');
-    const reloaded = new SettingsPersistenceCoordinator(port);
-    await reloaded.loadSettings(DEFAULT_SETTINGS);
-    expect(reloaded.readDesktopMcp()).toEqual(enabled);
-  });
-
-  it.each([1, 2])('does not upgrade schema %i with a desktop-only write', async (schemaVersion) => {
-    const original = { schemaVersion, views: { future: 8 } };
-    const port = memoryPort(
-      { ...markedStatic(), savedViewStateSchemaVersion: schemaVersion },
-      original,
-    );
-    const coordinator = new SettingsPersistenceCoordinator(port);
-    const { settings } = await coordinator.loadSettings(DEFAULT_SETTINGS);
-    expect(coordinator.readDesktopMcp()).toBeUndefined();
-    await coordinator.saveDesktopMcp(enabled);
-    expect(JSON.parse(expectDefined(port.stateText))).toEqual({
-      ...original,
-      mcp: { desktop: enabled },
-    });
-    expect(port.staticData).toMatchObject({ savedViewStateSchemaVersion: schemaVersion });
-    await coordinator.saveViewState(settings);
-    expect(JSON.parse(expectDefined(port.stateText))).toMatchObject({
-      schemaVersion: 3,
-      views: { future: 8 },
-      mcp: { desktop: enabled },
-    });
-    expect(port.staticData).toMatchObject({ savedViewStateSchemaVersion: 3 });
-  });
-
-  it('keeps queued views and desktop writes in order when recreating missing state', async () => {
-    const port = memoryPort(markedStatic(), undefined);
-    const coordinator = new SettingsPersistenceCoordinator(port);
-    const { settings } = await coordinator.loadSettings(DEFAULT_SETTINGS);
-    expect(coordinator.readDesktopMcp()).toBeUndefined();
-    const first = coordinator.saveDesktopMcp(enabled);
-    settings.sectionCollapse.tags = true;
-    const view = coordinator.saveViewState(settings);
-    const last = coordinator.saveDesktopMcp(disabled);
-    await Promise.all([first, view, last]);
-    const reloaded = new SettingsPersistenceCoordinator(port);
-    const loaded = await reloaded.loadSettings(DEFAULT_SETTINGS);
-    expect(loaded.settings.sectionCollapse.tags).toBe(true);
-    expect(reloaded.readDesktopMcp()).toEqual(disabled);
-  });
-
-  it.each(['write', 'verify', 'success'])(
-    'merges only confirmed desktop changes into a queued view save (%s)',
-    async (mode) => {
-      const port = memoryPort(markedStatic(), { ...stateEnvelope(), mcp: { desktop: disabled } });
-      const coordinator = new SettingsPersistenceCoordinator(port);
-      const { settings } = await coordinator.loadSettings(DEFAULT_SETTINGS);
-      if (mode === 'write') vi.mocked(port.state.write).mockRejectedValueOnce(new Error('disk'));
-      if (mode === 'verify')
-        vi.mocked(port.state.read)
-          .mockResolvedValueOnce(expectDefined(port.stateText))
-          .mockResolvedValueOnce('unexpected');
-      const saving = coordinator.saveDesktopMcp(enabled);
-      settings.sectionCollapse.pinned = true;
-      const view = coordinator.saveViewState(settings);
-      if (mode === 'success') await saving;
-      else await expect(saving).rejects.toThrow();
-      await view;
-      const expected = mode === 'success' ? enabled : disabled;
-      expect(coordinator.readDesktopMcp()).toEqual(expected);
-      expect(JSON.parse(expectDefined(port.stateText))).toMatchObject({
-        mcp: { desktop: expected },
-        views: { sectionCollapse: { pinned: true } },
-      });
-    },
-  );
-
-  it('does not commit an earlier failed view draft while saving a desktop preference', async () => {
-    const port = memoryPort(markedStatic(), stateEnvelope());
-    const coordinator = new SettingsPersistenceCoordinator(port);
-    const { settings } = await coordinator.loadSettings(DEFAULT_SETTINGS);
-    settings.sectionCollapse.tags = true;
-    vi.mocked(port.state.write).mockRejectedValueOnce(new Error('disk'));
-    const view = coordinator.saveViewState(settings);
-    const saving = coordinator.saveDesktopMcp(enabled);
-    await expect(view).rejects.toThrow('disk');
-    await saving;
-    expect(JSON.parse(expectDefined(port.stateText))).toMatchObject({
-      mcp: { desktop: enabled },
-      views: { sectionCollapse: { tags: false } },
-    });
-  });
-
-  it('does not deduplicate against unverified state bytes after a failed enable', async () => {
-    const port = memoryPort(markedStatic(), { ...stateEnvelope(), mcp: { desktop: disabled } });
-    const coordinator = new SettingsPersistenceCoordinator(port);
-    const { settings } = await coordinator.loadSettings(DEFAULT_SETTINGS);
-    vi.mocked(port.state.read)
-      .mockResolvedValueOnce(expectDefined(port.stateText))
-      .mockRejectedValueOnce(new Error('readback unavailable'));
-    const saving = coordinator.saveDesktopMcp(enabled);
-    const sameView = coordinator.saveViewState(settings);
-    await expect(saving).rejects.toThrow('readback unavailable');
-    await sameView;
-    const reloaded = new SettingsPersistenceCoordinator(port);
-    await reloaded.loadSettings(DEFAULT_SETTINGS);
-    expect(reloaded.readDesktopMcp()).toEqual(disabled);
-  });
-
-  it.each([true, false])(
-    'recovers after both verification reads fail, respecting sync (%s)',
-    async (sync) => {
-      const port = memoryPort(markedStatic(), { ...stateEnvelope(), mcp: { desktop: disabled } });
-      const coordinator = new SettingsPersistenceCoordinator(port);
-      const { settings } = await coordinator.loadSettings(DEFAULT_SETTINGS);
-      vi.mocked(port.state.read)
-        .mockResolvedValueOnce(expectDefined(port.stateText))
-        .mockRejectedValueOnce(new Error('offline'))
-        .mockRejectedValueOnce(new Error('offline'));
-      await expect(
-        coordinator.saveDesktopMcp({ ...enabled, authorization: false }),
-      ).rejects.toThrow('offline');
-      expect(coordinator.readDesktopMcp()).toEqual(disabled);
-      if (sync) port.stateText = JSON.stringify({ ...stateEnvelope(), mcp: { desktop: enabled } });
-      settings.sectionCollapse.tags = true;
-      await coordinator.saveViewState(settings);
-      expect(JSON.parse(expectDefined(port.stateText))).toMatchObject({
-        mcp: { desktop: sync ? enabled : disabled },
-        views: { sectionCollapse: { tags: true } },
-      });
-    },
-  );
-
-  it('restores the prior authorization policy after a lost write acknowledgement', async () => {
-    const port = memoryPort(markedStatic(), { ...stateEnvelope(), mcp: { desktop: enabled } });
-    const coordinator = new SettingsPersistenceCoordinator(port);
-    await coordinator.loadSettings(DEFAULT_SETTINGS);
-    const original = port.stateText;
-    vi.mocked(port.state.write).mockImplementationOnce(async (_path, data) => {
-      port.stateText = data;
-      throw new Error('lost acknowledgement');
-    });
-    await expect(coordinator.saveDesktopMcp({ ...enabled, authorization: false })).rejects.toThrow(
-      'lost acknowledgement',
-    );
-    expect(port.stateText).toBe(original);
-    const reloaded = new SettingsPersistenceCoordinator(port);
-    await reloaded.loadSettings(DEFAULT_SETTINGS);
-    expect(reloaded.readDesktopMcp()).toEqual(enabled);
-  });
-
-  it('leaves different bytes intact if verification finds an external update', async () => {
-    const port = memoryPort(markedStatic(), stateEnvelope());
-    const coordinator = new SettingsPersistenceCoordinator(port);
-    await coordinator.loadSettings(DEFAULT_SETTINGS);
-    const external = JSON.stringify({ ...stateEnvelope(), remote: true });
-    vi.mocked(port.state.write).mockImplementationOnce(async () => {
-      port.stateText = external;
-    });
-    await expect(coordinator.saveDesktopMcp(enabled)).rejects.toThrow(/verify/u);
-    expect(port.stateText).toBe(external);
-    expect(coordinator.readDesktopMcp()).toBeUndefined();
-  });
-
-  it.each([80, 27124.5, 65536])(
-    'rejects invalid ports without touching state (%s)',
-    async (portNumber) => {
-      const port = memoryPort(markedStatic(), stateEnvelope());
-      const coordinator = new SettingsPersistenceCoordinator(port);
-      await coordinator.loadSettings(DEFAULT_SETTINGS);
-      await expect(coordinator.saveDesktopMcp({ ...enabled, port: portNumber })).rejects.toThrow();
-      expect(coordinator.readDesktopMcp()).toBeUndefined();
-      expect(port.writes).toEqual([]);
-    },
-  );
-
-  it.each([
-    null,
-    'bad',
-    { desktop: null },
-    { desktop: { enabled: true, port: 5555 } },
-    { desktop: { ...enabled, port: 80 } },
-  ])('refuses a malformed MCP section without clobbering it on a view write (%j)', async (mcp) => {
-    const port = memoryPort(markedStatic(), { ...stateEnvelope(), mcp });
-    const coordinator = new SettingsPersistenceCoordinator(port);
-    const { settings } = await coordinator.loadSettings(DEFAULT_SETTINGS);
-    expect(() => coordinator.readDesktopMcp()).toThrow(/MCP/u);
-    await expect(coordinator.saveDesktopMcp(enabled)).rejects.toThrow(/MCP/u);
-    settings.sectionCollapse.tags = true;
-    await coordinator.saveViewState(settings);
-    expect(JSON.parse(expectDefined(port.stateText))).toHaveProperty('mcp', mcp);
-  });
-
-  it.each(['{bad', '{"schemaVersion":4,"views":{}}'])(
-    'blocks desktop fallback and updates when state is unavailable (%s)',
-    async (text) => {
-      const port = memoryPort(markedStatic(), undefined);
-      port.stateText = text;
-      const coordinator = new SettingsPersistenceCoordinator(port);
-      await coordinator.loadSettings(DEFAULT_SETTINGS);
-      expect(() => coordinator.readDesktopMcp()).toThrow(ViewStateWritesSuspendedError);
-      await expect(coordinator.saveDesktopMcp(enabled)).rejects.toThrow(
-        ViewStateWritesSuspendedError,
-      );
-      expect(port.stateText).toBe(text);
-    },
-  );
 });
 
 describe('SettingsPersistenceCoordinator write queue', () => {
@@ -3252,10 +3020,12 @@ describe('Tasks Timeline saved view compatibility', () => {
       timeline: {
         groupBy: 'status',
         scale: 'week',
-        showScheduled: false,
         sortBy: { field: 'date', dir: 'asc' },
       },
     });
+    expect(settings.listViewStates?.['project:Alpha.md']?.timeline).not.toHaveProperty(
+      'showScheduled',
+    );
     await coordinator.saveViewState(settings);
     expect(JSON.parse(port.stateText ?? '{}')).toMatchObject({
       views: {
@@ -3287,8 +3057,9 @@ describe('Tasks Timeline saved view compatibility', () => {
     const { settings } = await coordinator.loadSettings(DEFAULT_SETTINGS);
     expect(settings.listViewStates?.['today']).toMatchObject({
       view: 'timeline',
-      timeline: { scale: 'month', showScheduled: true },
+      timeline: { scale: 'month' },
     });
+    expect(settings.listViewStates?.['today']?.timeline).not.toHaveProperty('showScheduled');
     await coordinator.saveViewState(settings);
     expect(JSON.parse(port.stateText ?? '{}')).toMatchObject({
       recovery: {

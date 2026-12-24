@@ -435,10 +435,10 @@ describe('parseSubItems', () => {
       expect(r.subtasks[0]).toMatchObject({ due: '2026-07-01' });
     });
 
-    it('parses scheduled date from subtask', () => {
+    it('folds a legacy scheduled date into due for a subtask', () => {
       const lines = ['- [ ] Parent', '  - [ ] Plan ⏳ 2026-07-05'];
       const r = parseSubItems(lines, 0, FILE);
-      expect(r.subtasks[0]).toMatchObject({ scheduled: '2026-07-05' });
+      expect(r.subtasks[0]).toMatchObject({ due: '2026-07-05' });
     });
 
     it('parses time from subtask', () => {

@@ -56,7 +56,6 @@ export interface TaskLineSourceModel {
   readonly planning: {
     readonly due?: string;
     readonly created?: string;
-    readonly scheduled?: string;
     readonly start?: string;
     readonly completion?: string;
     readonly cancelled?: string;
@@ -797,9 +796,14 @@ function planningFor(accepted: readonly Candidate[]): TaskLineSourceModel['plann
   const durationCarrier = accepted.find((candidate) => candidate.kind === 'duration');
   const duration = typeof durationCarrier?.value === 'number' ? durationCarrier.value : undefined;
   const planning: MutablePlanning = {};
-  assignPlanningString(planning, 'due', firstString(accepted, 'due'));
+  const hasDueCarrier = accepted.some(
+    (candidate) =>
+      candidate.kind === 'due' ||
+      (candidate.kind === 'malformed-known' && candidate.malformedKind === 'due'),
+  );
+  const due = hasDueCarrier ? firstString(accepted, 'due') : firstString(accepted, 'scheduled');
+  assignPlanningString(planning, 'due', due);
   assignPlanningString(planning, 'created', firstString(accepted, 'created'));
-  assignPlanningString(planning, 'scheduled', firstString(accepted, 'scheduled'));
   assignPlanningString(planning, 'start', firstString(accepted, 'start'));
   assignPlanningString(planning, 'completion', firstString(accepted, 'completion'));
   assignPlanningString(planning, 'cancelled', firstString(accepted, 'cancelled'));

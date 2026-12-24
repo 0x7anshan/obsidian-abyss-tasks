@@ -15,9 +15,7 @@ function pair(kind: FieldKind, field: keyof RuleFact, yes: unknown, no: unknown)
 function text(field: 'title' | 'description' | 'recurrence' | 'filePath'): FieldFixture {
   return pair('text', field, 'read me', 'skip it');
 }
-function date(
-  field: 'start' | 'scheduled' | 'due' | 'created' | 'completion' | 'cancelled',
-): FieldFixture {
+function date(field: 'start' | 'due' | 'created' | 'completion' | 'cancelled'): FieldFixture {
   return pair('date', field, '2026-03-02', '2026-03-09');
 }
 const yesComments = [{ id: 'one', text: 'read me' }],
@@ -52,7 +50,6 @@ export const ruleFieldFixtures: Record<RuleField, FieldFixture> = {
     noPatch: { tags: ['#Work/Researchers'] },
   },
   start: date('start'),
-  scheduled: date('scheduled'),
   due: date('due'),
   created: date('created'),
   completion: date('completion'),

@@ -19,7 +19,7 @@ import {
   type CommandSessionSnapshot,
 } from './commandTypes';
 export const creationGrammar =
-  '`{"tree":{"markdownTitle":"Read","initial":{"scheduled":{"type":"set","value":"2027-03-18"},"time":{"type":"set","value":"09:30"}}}}`';
+  '`{"tree":{"markdownTitle":"Read","initial":{"due":{"type":"set","value":"2027-03-18"},"time":{"type":"set","value":"09:30"}}}}`';
 export const finishGrammar =
   '`{"state":"ready"}` or `{"state":"question","message":"Which date?","blockingIssue":{"kind":"missing-information","detail":"Date unspecified"}}`. Only not-found, ambiguous matches, incomplete and unsupported need issued blockingIssue.evidence.';
 const handle = z.string().min(1).max(512);
@@ -37,9 +37,9 @@ const field = (value: z.ZodType): z.ZodType =>
 const patchSchema = z.strictObject({
   markdownTitle: field(text).optional(),
   priority: field(z.enum(['A', 'B', 'C', 'D', 'E', 'F'])).optional(),
-  due: field(z.string()).optional().describe('Deadline, not merely a planned work date.'),
-  scheduled: field(z.string()).optional().describe('Planned work date.'),
-  start: field(z.string()).optional().describe('Not-before date.'),
+  due: field(z.string()).optional().describe('Due date; never before start.'),
+  scheduled: field(z.string()).optional().describe('Legacy alias of due.'),
+  start: field(z.string()).optional().describe('Start date; never after due.'),
   time: field(z.string()).optional(),
   durationMinutes: field(z.number().nonnegative()).optional(),
   recurrence: field(

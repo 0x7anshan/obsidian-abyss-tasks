@@ -335,16 +335,20 @@ describe('TodayView', () => {
     );
   });
 
-  it('renders a scheduled+due task as a plain body on its scheduled day, and a deadline marker on due day (not shown here since due != this day)', () => {
+  it('renders a due-only task as a plain body on its due day and not on other days', () => {
     const container = freshContainer();
     const view = new TodayView(callbacks());
-    const t = task({ planning: { due: '2026-07-15', scheduled: '2026-07-10' } });
+    const t = task({ planning: { due: '2026-07-10' } });
     view.render(container, [t], resolvedConfig({ startPosition: '2026-07-10' }));
     expect(container.querySelector('.abyss-tg-plain')).not.toBeNull();
     expect(container.querySelector('.abyss-tg-deadline-marker')).toBeNull();
+    const other = freshContainer();
+    view.render(other, [t], resolvedConfig({ startPosition: '2026-07-09' }));
+    expect(other.querySelector('.abyss-tg-plain')).toBeNull();
+    view.destroy();
   });
 
-  it('Task 38: bucketTasksForDate does NOT filter out done/cancelled tasks (timed, plain, deadlines)', () => {
+  it('Task 38: bucketTasksForDate does NOT filter out done/cancelled tasks (timed, plain)', () => {
     const doneTimed = task({
       status: 'done',
       planning: { due: '2026-07-10', time: '15:00' },
@@ -355,18 +359,19 @@ describe('TodayView', () => {
       planning: { due: '2026-07-10' },
       source: { filePath: 'b.md', line: 2 },
     });
-    const doneDeadline = task({
+    const donePlain = task({
       status: 'done',
-      planning: { due: '2026-07-10', scheduled: '2026-07-05' },
+      planning: { due: '2026-07-10' },
       source: { filePath: 'c.md', line: 3 },
     });
     const { timed, plain, deadlines } = bucketTasksForDate(
-      [doneTimed, cancelledPlain, doneDeadline],
+      [doneTimed, cancelledPlain, donePlain],
       '2026-07-10',
     );
     expect(timed).toContain(doneTimed);
     expect(plain).toContain(cancelledPlain);
-    expect(deadlines).toContain(doneDeadline);
+    expect(plain).toContain(donePlain);
+    expect(deadlines).toEqual([]);
   });
 
   it('a task not anchored to the configured day is excluded entirely', () => {
@@ -791,7 +796,8 @@ it('buckets actual root and ordinary child fallback points in month/week without
   expect(tasks.map((task) => task.title)).toEqual(['Inverted', 'Root', 'Start only', 'Inverted']);
   const eighth = bucketTasksForDate(tasks, '2026-10-08');
   expect(eighth.plain.map((task) => task.title)).toEqual(['Root', 'Start only']);
-  expect(eighth.deadlines.map((task) => task.title)).toEqual(['Inverted']);
+  expect(eighth.timed.map((task) => task.title)).toEqual(['Inverted']);
+  expect(eighth.deadlines).toEqual([]);
   const tenth = bucketTasksForDate(tasks, '2026-10-10');
   expect(tenth.timed.map((task) => task.title)).toEqual(['Inverted']);
   expect(tenth.timedSpans).toEqual([]);
@@ -819,8 +825,8 @@ it('buckets actual root and ordinary child fallback points in month/week without
   );
   expect(rootPoint.getAttribute('draggable')).toBe('true');
   expect(rootPoint.querySelector('[data-boundary="create-span"]')).not.toBeNull();
-  const deadline = expectDefined(monthContainer.querySelector('.abyss-mg-deadline-marker'));
-  expect(deadline.querySelector('[data-boundary="create-span"]')).not.toBeNull();
+  const timedDot = expectDefined(monthContainer.querySelector('.abyss-mg-block-dot'));
+  expect(timedDot.querySelector('[data-boundary="create-span"]')).not.toBeNull();
   monthView.destroy();
   view.destroy();
   h.index.destroy();
