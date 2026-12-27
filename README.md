@@ -27,10 +27,3 @@
 
 - 删除 MCP 服务器、设置界面、相关测试和依赖。
 - 中文界面的“即将到来”改为“即将截止”。
-
-## Fork 安装与更新
-
-- 插件 ID 改为 `abyss-tasks-fork`，与社区市场上的 `abyss-tasks` 分开；社区市场不会更新这个 fork。
-- 更新来自 fork 的 GitHub Release。在 BRAT 中添加仓库 `0x7anshan/obsidian-abyss-tasks` 后，会安装并更新发布包中的 `main.js`、`manifest.json` 和 `styles.css`。
-- 当前版本保持 `2.5.4`。后续发布新版本时，`manifest.json`、`package.json` 和 Release tag 使用同一个版本号。
-- 从原插件迁移时，把 `.obsidian/plugins/abyss-tasks/` 下的 `data.json`、`state.json`、`rules.json` 和 `locales/` 复制到 `.obsidian/plugins/abyss-tasks-fork/`，然后只启用新插件。命令 ID 会变成 `abyss-tasks-fork:*`，自定义快捷键需要重新绑定。
