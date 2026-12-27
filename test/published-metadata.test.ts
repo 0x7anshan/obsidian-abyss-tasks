@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { acceptsDevelopmentMinimum } from '../tooling/published-metadata.mjs';
 const published = {
   package: { version: '2.3.2' },
-  manifest: { id: 'abyss-tasks', version: '2.3.2', minAppVersion: '1.7.2' },
+  manifest: { id: 'abyss-tasks-fork', version: '2.3.2', minAppVersion: '1.7.2' },
   versions: { '2.3.1': '1.7.2', '2.3.2': '1.7.2' },
 };
 const current = { ...published, manifest: { ...published.manifest, minAppVersion: '1.11.5' } };

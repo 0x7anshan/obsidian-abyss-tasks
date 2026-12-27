@@ -37,7 +37,7 @@ const metadata = {
     version: '1.0.0',
     dependencies: { example: '1' },
   },
-  'manifest.json': { id: 'abyss-tasks', version: '1.0.0', minAppVersion: '1.7.7' },
+  'manifest.json': { id: 'abyss-tasks-fork', version: '1.0.0', minAppVersion: '1.7.7' },
   'versions.json': { '0.9.0': '1.6.0', '1.0.0': '1.7.7' },
 };
 let directory = '';

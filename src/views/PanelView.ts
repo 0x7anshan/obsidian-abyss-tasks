@@ -146,6 +146,7 @@ type PanelViewDependencies = [
   taskInputServices?: TaskInputServices,
   command?: PanelCommandServices,
   rules?: RulesPanelServices,
+  settingsTabId?: string,
 ];
 
 function hasFinitePositiveBounds(bounds: DOMRect): boolean {
@@ -228,6 +229,7 @@ export class PanelView extends ItemView {
   private readonly queries_abyssPrivate: TaskQueryApi & TimeTrackingQueryApi;
   private readonly tasks_abyssPrivate: TaskApplicationApi & TaskCaptureApplicationApi;
   private readonly statusRegistry_abyssPrivate: StatusRegistry;
+  private readonly settingsTabId_abyssPrivate: string;
   private readonly onSaveSettings_abyssPrivate: () => Promise<void>;
   private readonly onSaveViewState_abyssPrivate: () => Promise<void>;
   private readonly commentTimeContext_abyssPrivate: CommentTimeContextProvider | undefined;
@@ -269,6 +271,7 @@ export class PanelView extends ItemView {
       taskInputServices,
       command,
       rules,
+      settingsTabId = 'abyss-tasks-fork',
     ] = dependencies;
     this.command_abyssPrivate = command;
     this.rules_abyssPrivate = rules;
@@ -280,6 +283,7 @@ export class PanelView extends ItemView {
     this.queries_abyssPrivate = queries;
     this.tasks_abyssPrivate = tasks;
     this.statusRegistry_abyssPrivate = statusRegistry;
+    this.settingsTabId_abyssPrivate = settingsTabId;
     this.onSaveSettings_abyssPrivate = onSaveSettings;
     this.onSaveViewState_abyssPrivate = onSaveViewState;
     this.commentTimeContext_abyssPrivate = commentTimeContext;
@@ -826,6 +830,7 @@ export class PanelView extends ItemView {
         statistics: this.statisticsSource_abyssPrivate !== undefined,
         rules: this.rules_abyssPrivate !== undefined,
         hiddenModes: () => this.settings_abyssPrivate.hiddenRailModes,
+        settingsTabId: this.settingsTabId_abyssPrivate,
         onSetModeHidden: (mode, hidden) => {
           this.setRailModeHidden_abyssPrivate(mode, hidden);
         },

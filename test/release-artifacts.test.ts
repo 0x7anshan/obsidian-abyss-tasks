@@ -511,7 +511,7 @@ describe('published development minimum', () => {
       writeAcceptedFixture();
       const manifestPath = path.join(fixtureDirectory, 'manifest.json');
       const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as Record<string, unknown>;
-      writeFileSync(manifestPath, JSON.stringify({ ...manifest, id: 'abyss-tasks' }));
+      writeFileSync(manifestPath, JSON.stringify({ ...manifest, id: 'abyss-tasks-fork' }));
       const git = (...args: string[]): string =>
         execFileSync('git', args, { cwd: fixtureDirectory, encoding: 'utf8' }).trim();
       git('init', '-q');
@@ -533,7 +533,7 @@ describe('published development minimum', () => {
       const sha = git('rev-parse', 'HEAD');
       writeFileSync(
         manifestPath,
-        JSON.stringify({ ...manifest, id: 'abyss-tasks', minAppVersion: '1.11.5' }),
+        JSON.stringify({ ...manifest, id: 'abyss-tasks-fork', minAppVersion: '1.11.5' }),
       );
       const bin = mkdtempSync(path.join(tmpdir(), 'abyss-published-tools-'));
       try {

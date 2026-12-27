@@ -951,6 +951,7 @@ export default class TaskCalendarPlugin extends Plugin {
           this.taskInputServices,
           this.captureCommands(),
           this.rulePanels,
+          this.manifest.id,
         ),
     );
   }

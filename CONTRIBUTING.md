@@ -16,7 +16,7 @@ pnpm dev
 ```
 
 Copy `main.js`, `manifest.json` and `styles.css` into
-`.obsidian/plugins/abyss-tasks/` in a test vault, then enable the plugin. `pnpm dev`
+`.obsidian/plugins/abyss-tasks-fork/` in a test vault, then enable the plugin. `pnpm dev`
 rebuilds on save. After each rebuild, copy the updated files into the test vault and
 reload the plugin to try your changes.
 

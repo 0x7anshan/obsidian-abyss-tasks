@@ -62,8 +62,8 @@ an explicit user request.
 
 ```sh
 obsidian vault="dev-vault-tasks" vault info=path
-# Copy updated main.js, manifest.json and styles.css into .obsidian/plugins/abyss-tasks/ in that vault
-obsidian vault="dev-vault-tasks" plugin:reload id=abyss-tasks
+# Copy updated main.js, manifest.json and styles.css into .obsidian/plugins/abyss-tasks-fork/ in that vault
+obsidian vault="dev-vault-tasks" plugin:reload id=abyss-tasks-fork
 obsidian vault="dev-vault-tasks" dev:screenshot path=screenshot.png
 obsidian vault="dev-vault-tasks" dev:dom selector=".abyss-panel-view" text
 obsidian vault="dev-vault-tasks" dev:errors
@@ -79,8 +79,11 @@ changes, test desktop and constrained widths.
   Conventional Commits for commit messages and PR titles.
 - Record a summary of every functional change in `README.md` as part of the change. Keep it to
   verified behavior, compatibility limits and scope.
-- Version bumps, tags and releases require an explicit request. Use `pnpm run release` with
-  the requested increment. Never tag manually. Keep the plugin ID `abyss-tasks`.
+- Version bumps, tags and releases require an explicit request. Keep `manifest.json`,
+  `package.json` and `versions.json` on the same version. For fork updates, tag the release
+  commit with the exact `manifest.json` version and push the tag to the fork; `release.yml`
+  builds and publishes the GitHub Release that BRAT reads. Never push tags to upstream. Keep
+  the plugin ID `abyss-tasks-fork`.
 
 ## CodeGraph
 

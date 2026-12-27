@@ -346,7 +346,7 @@ describe('RailPanel', () => {
     expect(open).toHaveBeenCalledOnce();
   });
 
-  it('click Settings calls openTabById with abyss-tasks', () => {
+  it('click Settings calls openTabById with the fork plugin ID', () => {
     const state = new AppState();
     const openTabById = vi.fn();
     const panel = new RailPanel(state, { setting: { open: vi.fn(), openTabById } });
@@ -357,7 +357,23 @@ describe('RailPanel', () => {
       ),
     );
     btn.click();
-    expect(openTabById).toHaveBeenCalledWith('abyss-tasks');
+    expect(openTabById).toHaveBeenCalledWith('abyss-tasks-fork');
+  });
+
+  it('uses the configured settings tab ID', () => {
+    const state = new AppState();
+    const openTabById = vi.fn();
+    const panel = new RailPanel(state, { setting: { open: vi.fn(), openTabById } }, undefined, {
+      settingsTabId: 'custom-settings-tab',
+    });
+    panel.mount(freshContainer());
+    const btn = expectDefined(
+      Array.from(panel['el'].querySelectorAll('button')).find(
+        (b) => b.getAttribute('aria-label') === 'Settings',
+      ),
+    );
+    btn.click();
+    expect(openTabById).toHaveBeenCalledWith('custom-settings-tab');
   });
 
   it.each(['projects', 'search'] as const)(

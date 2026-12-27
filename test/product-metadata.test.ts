@@ -25,7 +25,7 @@ const lockfile = source('pnpm-lock.yaml');
 describe('Abyss Tasks product metadata', () => {
   it('uses the approved product identity, plugin ID, and SSH repository', () => {
     expect(manifest).toMatchObject({
-      id: 'abyss-tasks',
+      id: 'abyss-tasks-fork',
       name: 'Abyss Tasks',
       description: 'A task management interface for Markdown tasks.',
     });
@@ -34,7 +34,7 @@ describe('Abyss Tasks product metadata', () => {
       description: 'A task management interface for Markdown tasks.',
       repository: {
         type: 'git',
-        url: 'git@github.com:flowing-abyss/obsidian-abyss-tasks.git',
+        url: 'git@github.com:0x7anshan/obsidian-abyss-tasks.git',
       },
     });
     expect(lockfile).toContain("lockfileVersion: '9.0'");

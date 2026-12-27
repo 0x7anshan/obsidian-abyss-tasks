@@ -59,7 +59,7 @@ jobs:
         uses: obsidianmd/obsidian-workflows@8167caed39664214d82c86fdfa32e06d8d55f61d # v1
         with:
           type: plugin
-          # Keep attestation, shipped dist/styles.css and draft creation in this workflow.
+          # Keep attestation, shipped dist/styles.css and release creation in this workflow.
           mode: pr
           strict: 'true'
           build: 'false'
@@ -108,6 +108,5 @@ jobs:
           gh release create "$RELEASE_TAG" \
             --verify-tag \
             --title="$RELEASE_TAG" \
-            --draft \
             --notes "$RELEASE_NOTES" \
             main.js manifest.json dist/styles.css

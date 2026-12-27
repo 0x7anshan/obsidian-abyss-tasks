@@ -15,6 +15,7 @@ interface RailPanelOptions {
   readonly rules?: boolean;
   readonly hiddenModes?: () => readonly ViewMode[];
   readonly onSetModeHidden?: (mode: ViewMode, hidden: boolean) => void;
+  readonly settingsTabId?: string;
 }
 
 const ITEMS: RailItem[] = [
@@ -224,7 +225,7 @@ export class RailPanel {
 
   openSettingsTab(): HTMLElement | undefined {
     this.app.setting?.open?.();
-    this.app.setting?.openTabById?.('abyss-tasks');
+    this.app.setting?.openTabById?.(this.options.settingsTabId ?? 'abyss-tasks-fork');
     return this.app.setting?.modalEl;
   }
 

@@ -45,7 +45,7 @@ function validPublished(value) {
   return (
     version(current) &&
     value.package['version'] === current &&
-    value.manifest['id'] === 'abyss-tasks' &&
+    value.manifest['id'] === 'abyss-tasks-fork' &&
     version(value.manifest['minAppVersion']) &&
     value.versions[current] === value.manifest['minAppVersion'] &&
     Object.entries(value.versions).every(([key, minimum]) => version(key) && version(minimum))

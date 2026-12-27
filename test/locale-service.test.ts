@@ -10,7 +10,7 @@ import {
 import { ObsidianLocaleStorage } from '../src/languages/ObsidianLocaleStorage';
 import { isLocaleId } from '../src/tasks/infrastructure/input/languageRegistry';
 
-const url = 'https://raw.githubusercontent.com/flowing-abyss/obsidian-abyss-tasks/master/i18n/';
+const url = 'https://raw.githubusercontent.com/0x7anshan/obsidian-abyss-tasks/master/i18n/';
 const dir = '.custom/plugins/installed-as-alias';
 const ru = `${dir}/locales/ru.json`;
 const zh = `${dir}/locales/zh.json`;

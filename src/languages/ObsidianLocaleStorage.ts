@@ -31,7 +31,7 @@ export class ObsidianLocaleStorage implements LocaleStorage {
 
   async download(id: LocaleId): Promise<Pick<RequestUrlResponse, 'status' | 'text'>> {
     return await this.request({
-      url: `https://raw.githubusercontent.com/flowing-abyss/obsidian-abyss-tasks/master/i18n/${filename(id)}`,
+      url: `https://raw.githubusercontent.com/0x7anshan/obsidian-abyss-tasks/master/i18n/${filename(id)}`,
       throw: false,
     });
   }

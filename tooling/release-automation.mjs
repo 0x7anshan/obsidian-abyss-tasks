@@ -90,7 +90,7 @@ function synchronizedVersion(value, development = false) {
   const current = version(value.manifest['version']);
   const minimum = version(value.manifest['minAppVersion']);
   if (
-    value.manifest['id'] !== 'abyss-tasks' ||
+    value.manifest['id'] !== 'abyss-tasks-fork' ||
     value.package['version'] !== current ||
     (value.versions[current] !== minimum && !(development && verifyDevelopmentMinimum(value, root)))
   )

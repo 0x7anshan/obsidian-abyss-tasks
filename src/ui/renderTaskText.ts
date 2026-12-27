@@ -208,7 +208,7 @@ function wireLinks(
       if (href.length > 0) {
         opts.app.workspace.trigger('hover-link', {
           event: e,
-          source: 'abyss-tasks',
+          source: 'abyss-tasks-fork',
           hoverParent: holder,
           targetEl: a,
           linktext: href,

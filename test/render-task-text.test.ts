@@ -226,7 +226,7 @@ describe('renderTaskText link occurrence pairing', () => {
     expect(await receipt.settled).toEqual({ type: 'cancelled' });
   });
 
-  it('identifies hover-link events with the abyss-tasks plugin ID', async () => {
+  it('identifies hover-link events with the fork plugin ID', async () => {
     vi.useFakeTimers();
     vi.spyOn(MarkdownRenderer, 'render').mockImplementation(async (_app, _markdown, holder) => {
       const anchor = holder.createEl('a', { text: 'Project' });
@@ -248,7 +248,7 @@ describe('renderTaskText link occurrence pairing', () => {
 
     expect(trigger).toHaveBeenCalledWith(
       'hover-link',
-      expect.objectContaining({ source: 'abyss-tasks' }),
+      expect.objectContaining({ source: 'abyss-tasks-fork' }),
     );
   });
 

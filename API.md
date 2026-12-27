@@ -5,7 +5,7 @@ For TypeScript, copy the standalone [api.d.ts](api.d.ts) into your project.
 
 ## Connect and read a page
 
-Look up `this.app.plugins?.plugins?.['abyss-tasks']` in Obsidian. Check that the instance has
+Look up `this.app.plugins?.plugins?.['abyss-tasks-fork']` in Obsidian. Check that the instance has
 a callable `getApi` before passing it to `firstOpenPage`. Use your own plugin ID as `consumerId`.
 
 ```ts
