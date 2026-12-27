@@ -17,9 +17,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          # Full history (and tags) is required by the changelog-builder step below —
-          # a shallow checkout leaves it only the tagged commit itself, which it then
-          # misreads as the repo's root commit, producing an empty "no changes" log.
+          # Full history (and tags) is required by release notes, verification baselines
+          # and release checks.
           fetch-depth: 0
 
       - name: Verify release tag
@@ -76,37 +75,28 @@ jobs:
             manifest.json
             dist/styles.css
 
-      - name: Build changelog from commits
-        id: release_notes
-        uses: mikepenz/release-changelog-builder-action@v6
+      - name: Build release notes
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          mode: 'COMMIT'
-          toTag: ${{ steps.release.outputs.tag }}
-          configurationJson: |
-            {
-              "label_extractor": [{
-                "pattern": "^(\\w+)(\\([\\w\\-\\.]+\\))?(!)?: .+",
-                "on_property": "title",
-                "target": "$1"
-              }],
-              "categories": [
-                { "title": "## 🚀 New features", "labels": ["feat"] },
-                { "title": "## 🛠️ Fixes", "labels": ["fix"] },
-                { "title": "## 👾 Other", "labels": [] }
-              ],
-              "ignore_labels": ["release", "chore"]
-            }
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          previous=$(gh release list --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName // empty')
+          if [[ -n "$previous" ]]; then
+            git log --max-count=200 --reverse --format='- %s' "$previous..$RELEASE_TAG" > release-notes.md
+          else
+            git log --max-count=30 --reverse --format='- %s' "$RELEASE_TAG" > release-notes.md
+          fi
+          if [[ ! -s release-notes.md ]]; then
+            printf 'Fork release %s.\n' "$RELEASE_TAG" > release-notes.md
+          fi
 
       - name: Create release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_NOTES: ${{ steps.release_notes.outputs.changelog }}
           RELEASE_TAG: ${{ steps.release.outputs.tag }}
         run: |
           gh release create "$RELEASE_TAG" \
             --verify-tag \
             --title="$RELEASE_TAG" \
-            --notes "$RELEASE_NOTES" \
+            --notes-file release-notes.md \
             main.js manifest.json dist/styles.css
