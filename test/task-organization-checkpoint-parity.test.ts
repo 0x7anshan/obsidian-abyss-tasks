@@ -4,7 +4,7 @@ import { finiteGroupCounts, finiteOccurrences } from './support/taskOrganization
  * Tag rows now identify the group and the source so a task can appear in several groups.
  * The old implementation is an ignored, temporary oracle, never a production dependency.
  */
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import type { ListSelection } from '../src/app/AppState';
 import { drainCollectionSteps } from '../src/collectionSteps';
 import { DEFAULT_SETTINGS } from '../src/settings/defaults';
@@ -21,6 +21,13 @@ const organizeTaskSearch = (input: TaskSearchOrganizationInput) =>
   drainCollectionSteps(organizationSteps(input));
 
 it('matches checkpoint ordering, groups, counts, scores, aliases and membership', async () => {
+  const collator = new Intl.Collator('en');
+  const localeCompare = vi.spyOn(String.prototype, 'localeCompare').mockImplementation(function (
+    this: string,
+    that: string,
+  ) {
+    return collator.compare(this, that);
+  });
   const settings = structuredClone(DEFAULT_SETTINGS);
   settings.tagGroups = [
     { id: 'work', name: 'Work', mode: 'manual', tags: ['#work', '#WORK', '#nested/child'] },
@@ -160,6 +167,7 @@ it('matches checkpoint ordering, groups, counts, scores, aliases and membership'
     expect(output).toMatchSnapshot();
   } finally {
     h.close();
+    localeCompare.mockRestore();
   }
 });
 

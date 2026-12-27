@@ -9539,11 +9539,6 @@ exports[`matches checkpoint ordering, groups, counts, scores, aliases and member
         null,
       ],
       [
-        "b/Same.md:2",
-        1,
-        null,
-      ],
-      [
         "a/Same.md:6",
         1,
         null,
@@ -9581,6 +9576,11 @@ exports[`matches checkpoint ordering, groups, counts, scores, aliases and member
       [
         "b/Same.md:3",
         2,
+        null,
+      ],
+      [
+        "b/Same.md:2",
+        1,
         null,
       ],
     ],
@@ -9590,6 +9590,11 @@ exports[`matches checkpoint ordering, groups, counts, scores, aliases and member
     "counts": [],
     "rows": [
       [
+        "b/Same.md:2",
+        1,
+        null,
+      ],
+      [
         "b/Same.md:3",
         2,
         null,
@@ -9626,11 +9631,6 @@ exports[`matches checkpoint ordering, groups, counts, scores, aliases and member
       ],
       [
         "a/Same.md:6",
-        1,
-        null,
-      ],
-      [
-        "b/Same.md:2",
         1,
         null,
       ],
@@ -9893,14 +9893,6 @@ exports[`matches checkpoint ordering, groups, counts, scores, aliases and member
         },
       ],
       [
-        "b/Same.md:2",
-        1,
-        {
-          "key": "D",
-          "label": "Normal",
-        },
-      ],
-      [
         "a/Same.md:6",
         1,
         {
@@ -9951,6 +9943,14 @@ exports[`matches checkpoint ordering, groups, counts, scores, aliases and member
       [
         "b/Same.md:3",
         2,
+        {
+          "key": "D",
+          "label": "Normal",
+        },
+      ],
+      [
+        "b/Same.md:2",
+        1,
         {
           "key": "D",
           "label": "Normal",
@@ -9980,6 +9980,14 @@ exports[`matches checkpoint ordering, groups, counts, scores, aliases and member
         },
       ],
       [
+        "b/Same.md:2",
+        1,
+        {
+          "key": "D",
+          "label": "Normal",
+        },
+      ],
+      [
         "b/Same.md:3",
         2,
         {
@@ -10029,14 +10037,6 @@ exports[`matches checkpoint ordering, groups, counts, scores, aliases and member
       ],
       [
         "a/Same.md:6",
-        1,
-        {
-          "key": "D",
-          "label": "Normal",
-        },
-      ],
-      [
-        "b/Same.md:2",
         1,
         {
           "key": "D",
@@ -10115,14 +10115,6 @@ exports[`matches checkpoint ordering, groups, counts, scores, aliases and member
         },
       ],
       [
-        "b/Same.md:2",
-        1,
-        {
-          "key": "b/Same.md",
-          "label": "b/Same",
-        },
-      ],
-      [
         "b/Same.md:1",
         0,
         {
@@ -10141,6 +10133,14 @@ exports[`matches checkpoint ordering, groups, counts, scores, aliases and member
       [
         "b/Same.md:3",
         2,
+        {
+          "key": "b/Same.md",
+          "label": "b/Same",
+        },
+      ],
+      [
+        "b/Same.md:2",
+        1,
         {
           "key": "b/Same.md",
           "label": "b/Same",
@@ -10202,6 +10202,14 @@ exports[`matches checkpoint ordering, groups, counts, scores, aliases and member
         },
       ],
       [
+        "b/Same.md:2",
+        1,
+        {
+          "key": "b/Same.md",
+          "label": "b/Same",
+        },
+      ],
+      [
         "b/Same.md:3",
         2,
         {
@@ -10220,14 +10228,6 @@ exports[`matches checkpoint ordering, groups, counts, scores, aliases and member
       [
         "b/Same.md:0",
         2,
-        {
-          "key": "b/Same.md",
-          "label": "b/Same",
-        },
-      ],
-      [
-        "b/Same.md:2",
-        1,
         {
           "key": "b/Same.md",
           "label": "b/Same",
