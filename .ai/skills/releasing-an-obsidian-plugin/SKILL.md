@@ -14,14 +14,14 @@ GIT_SSH_COMMAND='ssh -o ServerAliveInterval=30 -o ServerAliveCountMax=6' \
 
 The SSH keepalive prevents an idle connection from closing while the pre-push tests run. It applies only to this command and its child processes, without changing global SSH settings.
 
-**Confirm with the user before running this.** It pushes a commit and a tag to the remote and (via `.github/workflows/release.yml`) creates a draft GitHub release — a one-way action, not a local dry run. (It's a draft — nothing is public until it's manually published; see "What's still manual" below.)
+**Confirm with the user before running this.** It pushes a commit and a tag to the remote and (via `.github/workflows/release.yml`) creates a published GitHub release — a one-way action, not a local dry run. BRAT reads the published release directly for fork updates.
 
 ## What it does, in order
 
 1. **`preversion`** runs `pnpm run ci --prepare-release` through the [shared selector](../../../tooling/verify-changes.mjs). It compares the complete release with the previous reachable published stable release, discovered through the existing GitHub CLI. Only explicitly allowed documentation and semantic version-only metadata changes use formatting, official manifest/license lint and metadata checks; code, tests, CSS, dependencies, tooling or uncertain history run the unchanged full `pnpm verify` gate. Missing GitHub CLI/API access, published releases or Git history means full verification. Both routes build fresh release assets and check shipped CSS and development metadata; full verify already owns that build. Aborts here, untouched, if anything fails — no partial release state.
 2. **`version`** — bumps `manifest.json`'s `version`, syncs `versions.json` (via `version-bump.mjs`), runs the strict release-ready check on the new version, then stages both files.
 3. pnpm's own version step commits (`"<new-version>"`) and tags **without a leading `v`** (`--tag-version-prefix ''`) — the tag must equal `manifest.json`'s `version` exactly; this is what `release.yml` and Obsidian's community-plugin submission process both expect.
-4. **`postversion`** — `git push --follow-tags`, which pushes the version commit and tag. The pre-push hook runs `pnpm run ci --pre-push`, consumes every updated ref and compares the full remote-to-local range. New release tags use the previous published baseline; a version commit cannot hide earlier source changes. The branch update triggers `ci.yml`; the tag triggers `release.yml`, which runs `pnpm run ci --release` against the previous published release excluding its current tag, always builds and checks fresh assets, generates a changelog, and opens a **draft** GitHub release with `main.js`/`manifest.json`/`styles.css` attached. Both runs refer to the same release commit SHA. Supplemental official Obsidian preflight stays in PR mode; this repository's workflow owns attestation and draft release creation.
+4. **`postversion`** — `git push --follow-tags`, which pushes the version commit and tag. The pre-push hook runs `pnpm run ci --pre-push`, consumes every updated ref and compares the full remote-to-local range. New release tags use the previous published baseline; a version commit cannot hide earlier source changes. The branch update triggers `ci.yml`; the tag triggers `release.yml`, which runs `pnpm run ci --release` against the previous published release excluding its current tag, always builds and checks fresh assets, generates a changelog, and opens a published GitHub release with `main.js`/`manifest.json`/`styles.css` attached. Both runs refer to the same release commit SHA. Supplemental official Obsidian preflight stays in PR mode; this repository's workflow owns attestation and release creation.
 
 ## The command finishing is not the release finishing — verify on GitHub
 
@@ -80,20 +80,20 @@ If the workflow conclusion isn't `success`, `$run_id` comes back empty (the push
 
 ## Release Notes
 
-Use superpowers:humanizer in embedded mode on the draft changelog before it
-is published. Check the commit range and actual behavior first; preserve
-versions, compatibility limits, migration/rollback instructions, links, and
-verified checks. Generated categories are a starting point, not evidence.
-Keep the rewritten notes local, then update the authorized draft release with
-`gh release edit <exact-tag> --notes-file <local-notes-file>` and read the body
-back. Do not edit README unless the release request separately includes it.
-Humanizer does not authorize publishing the draft.
+The workflow publishes a changelog generated from commits. Check the commit
+range and actual behavior first; preserve versions, compatibility limits,
+migration/rollback instructions, links, and verified checks. Generated
+categories are a starting point, not evidence. If the published notes need
+correction, rewrite them with superpowers:humanizer in embedded mode, update
+the release with `gh release edit <exact-tag> --notes-file <local-notes-file>`,
+and read the body back. Do not edit README unless the release request separately
+includes it.
 
 ## What's still manual
 
-- Open the draft release on GitHub, skim the changelog you just confirmed is real, publish it.
-- Obsidian now runs an automated review on every submitted version (security + code-quality scan, results in minutes) — see https://obsidian.md/blog/future-of-plugins/. Before a first submission, or if you want a pre-check beyond what this repo's own `eslint-plugin-obsidianmd` rules already catch, use the developer dashboard's own preview-scan feature on the pushed tag (https://docs.obsidian.md/Plugins/Releasing/Submission+requirements+for+plugins) — it's the same scanner that gates review, and nothing local can fully replicate it.
-- First release only: submit the plugin to the community catalog per https://docs.obsidian.md/Plugins/Releasing/Submit+your+plugin.
+- Confirm the release is visible to BRAT and that the fork plugin updates in the test vault.
+- Do not submit this fork to the official community plugin catalog. Its plugin ID is
+  `abyss-tasks-fork`, and updates come from fork GitHub Releases.
 
 ## If `preversion` fails
 
